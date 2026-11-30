@@ -13,6 +13,8 @@ namespace TeamUno.Mario.Interfaces
         int Width { get; }
         int Height { get; }
         bool IsDeleted { get; }
+        bool SupportsEnemies { get; }
+        bool BlocksEnemyMovement { get; }
         bool IsUnderground { get; }
         bool IsRemovalReady { get; }
         Rectangle PreviousBounds { get; }

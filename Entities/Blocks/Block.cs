@@ -160,6 +160,20 @@ namespace TeamUno.Mario.Entities.Blocks
             }
         }
 
+        public virtual bool SupportsEnemies
+        {
+            get
+            {
+                return !IsDeleted && Type != BlockType.Empty && Type != BlockType.Invisible
+                    && Type != BlockType.Vine && Type != BlockType.FlagPole && Type != BlockType.Flag;
+            }
+        }
+
+        public virtual bool BlocksEnemyMovement
+        {
+            get { return SupportsEnemies && Type != BlockType.Platform; }
+        }
+
         public bool IsDeleted
         {
             get

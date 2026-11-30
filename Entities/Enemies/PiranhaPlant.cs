@@ -23,6 +23,11 @@ namespace TeamUno.Mario.Entities.Enemies
 
         internal Rectangle? PlayerBounds { get; set; }
 
+        public override bool CollidesWithBlocks
+        {
+            get { return false; }
+        }
+
         public override int Width
         {
             get
