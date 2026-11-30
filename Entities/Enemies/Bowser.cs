@@ -24,9 +24,7 @@ namespace TeamUno.Mario.Entities.Enemies
         private const float FireReleaseTime = 0.28f;
         private const float MouthHeight = 24f;
         private readonly IReadOnlyDictionary<EntityAnimationState, SpriteAnimation> _bowserAnimations;
-        private bool _isSpittingFire;
-        private bool _fireReleased;
-        private float _spitFireTimer;
+        private readonly TimedProjectileAttack _fireAttack;
         private float _fireTimer;
         private const float HearingDistance = 1000f;
         public Vector2? ListenerPosition { get; set; }
@@ -79,6 +77,7 @@ namespace TeamUno.Mario.Entities.Enemies
         public Bowser(ISprite sprite, Vector2 position)
             : base(sprite, position)
         {
+            _fireAttack = new TimedProjectileAttack(FireReleaseTime, SpitFireDuration, ReleaseFire);
             _bowserAnimations = BowserSpriteFactory.CreateBowserAnimations();
             _leftBound = position.X - PatrolDistance;
             _rightBound = position.X + PatrolDistance;
@@ -95,14 +94,14 @@ namespace TeamUno.Mario.Entities.Enemies
             if (IsDead)
             {
                 Velocity.X = 0f;
-                _isSpittingFire = false;
+                _fireAttack.Cancel();
                 UpdateAnimation(gameTime);
                 return;
             }
 
             _fireTimer = _fireTimer + elapsedSeconds;
 
-            if (_isSpittingFire)
+            if (_fireAttack.IsActive)
             {
                 UpdateSpitFire(elapsedSeconds);
             }
@@ -125,14 +124,12 @@ namespace TeamUno.Mario.Entities.Enemies
 
         public void SpitFire()
         {
-            if (IsDead || _isSpittingFire)
+            if (IsDead || _fireAttack.IsActive)
             {
                 return;
             }
 
-            _isSpittingFire = true;
-            _fireReleased = false;
-            _spitFireTimer = 0f;
+            _fireAttack.Start();
             _fireTimer = 0f;
             StateMachine.Update(Velocity);
             Velocity.X = 0f;
@@ -159,22 +156,8 @@ namespace TeamUno.Mario.Entities.Enemies
 
         private void UpdateSpitFire(float elapsedSeconds)
         {
-            _spitFireTimer = _spitFireTimer + elapsedSeconds;
-
-            if (_spitFireTimer >= FireReleaseTime && !_fireReleased)
+            if (_fireAttack.Update(elapsedSeconds))
             {
-                if (IsListenerInRange())
-                {
-                    SoundPlayer.Play("Audio/SoundEffects/fire");
-                }
-
-                ReleaseFire();
-                _fireReleased = true;
-            }
-
-            if (_spitFireTimer >= SpitFireDuration)
-            {
-                _isSpittingFire = false;
                 if (StateMachine.FacingDirection == FacingDirection.Left)
                 {
                     Velocity.X = -WalkSpeed;
@@ -188,6 +171,11 @@ namespace TeamUno.Mario.Entities.Enemies
 
         private void ReleaseFire()
         {
+            if (IsListenerInRange())
+            {
+                SoundPlayer.Play("Audio/SoundEffects/fire");
+            }
+
             float direction;
             if (StateMachine.FacingDirection == FacingDirection.Left)
             {
@@ -219,7 +207,7 @@ namespace TeamUno.Mario.Entities.Enemies
 
         private void UpdateAnimation(GameTime gameTime)
         {
-            if (_isSpittingFire && !IsDead)
+            if (_fireAttack.IsActive && !IsDead)
             {
                 StateMachine.Update(Velocity);
                 Sprite.Update(gameTime, _bowserAnimations[EntityAnimationState.SpitFire]);
