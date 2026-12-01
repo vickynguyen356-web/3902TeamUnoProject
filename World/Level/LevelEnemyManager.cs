@@ -71,28 +71,25 @@ namespace TeamUno.Mario.World
 
                 enemy.Update(gameTime);
 
-                if (lakitu != null)
+                if (movingEnemy != null)
                 {
-                    foreach (Spiny spiny in lakitu.DrainSpinySpawns())
+                    foreach (IEnemy spawnedEnemy in movingEnemy.EnemySpawns)
                     {
-                        spiny.SetWorldBlocks(readOnlyBlocks);
-                        enemies.Add(spiny);
+                        if (spawnedEnemy is Enemy enemyInstance)
+                        {
+                            enemyInstance.SetWorldBlocks(readOnlyBlocks);
+                        }
+
+                        enemies.Add(spawnedEnemy);
                     }
 
-                    if (lakitu.ShouldDespawn)
-                    {
-                        enemies.RemoveAt(index);
-                        continue;
-                    }
+                    movingEnemy.ClearEnemySpawns();
                 }
 
-                if (enemy is BulletBillCannon activeCannon)
+                if (lakitu != null && lakitu.ShouldDespawn)
                 {
-                    foreach (BulletBill bulletBill in activeCannon.DrainSpawns())
-                    {
-                        bulletBill.SetWorldBlocks(readOnlyBlocks);
-                        enemies.Add(bulletBill);
-                    }
+                    enemies.RemoveAt(index);
+                    continue;
                 }
 
                 if (movingEnemy != null)

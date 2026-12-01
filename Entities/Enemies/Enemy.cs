@@ -24,6 +24,8 @@ namespace TeamUno.Mario.Entities.Enemies
         private Vector2 _position;
         private readonly List<IProjectile> _projectiles;
         private readonly IReadOnlyList<IProjectile> _readOnlyProjectiles;
+        private readonly List<IEnemy> _enemySpawns;
+        private readonly IReadOnlyList<IEnemy> _readOnlyEnemySpawns;
 
         public Vector2 Position
         {
@@ -55,6 +57,8 @@ namespace TeamUno.Mario.Entities.Enemies
             Position = position;
             _projectiles = new List<IProjectile>();
             _readOnlyProjectiles = _projectiles.AsReadOnly();
+            _enemySpawns = new List<IEnemy>();
+            _readOnlyEnemySpawns = _enemySpawns.AsReadOnly();
 
             StateMachine = new EnemyStateMachine();
         }
@@ -121,6 +125,14 @@ namespace TeamUno.Mario.Entities.Enemies
             }
         }
 
+        internal IReadOnlyList<IEnemy> EnemySpawns
+        {
+            get
+            {
+                return _readOnlyEnemySpawns;
+            }
+        }
+
         public void UpdateDeathFall(GameTime gameTime)
         {
             float elapsedSeconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
@@ -180,6 +192,17 @@ namespace TeamUno.Mario.Entities.Enemies
         public void ClearProjectiles()
         {
             _projectiles.Clear();
+        }
+
+        protected void QueueEnemySpawn(IEnemy enemy)
+        {
+            ArgumentNullException.ThrowIfNull(enemy);
+            _enemySpawns.Add(enemy);
+        }
+
+        internal void ClearEnemySpawns()
+        {
+            _enemySpawns.Clear();
         }
 
         protected void UpdateMovementAnimation(

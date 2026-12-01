@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Security.Cryptography;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -13,7 +12,6 @@ namespace TeamUno.Mario.Entities.Enemies
         private const float FireIntervalSeconds = 5f;
         private const float CameraHalfWidth = 600f;
         private readonly int _bulletBillTileId;
-        private readonly List<BulletBill> _pendingBullets = new List<BulletBill>();
         private float _fireTimer;
 
         public Vector2? ListenerPosition { get; set; }
@@ -67,15 +65,8 @@ namespace TeamUno.Mario.Entities.Enemies
             Vector2 bulletPosition = new Vector2(
                 direction < 0f ? Position.X - BulletBill.BulletBillWidth : Position.X + Width,
                 Position.Y);
-            _pendingBullets.Add(
+            QueueEnemySpawn(
                 EnemyFactory.CreateBulletBill(bulletPosition, direction, _bulletBillTileId));
-        }
-
-        public IReadOnlyList<BulletBill> DrainSpawns()
-        {
-            List<BulletBill> bullets = new List<BulletBill>(_pendingBullets);
-            _pendingBullets.Clear();
-            return bullets;
         }
 
         public override void Draw(SpriteBatch spriteBatch)

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using TeamUno.Mario.Entities.Sprites;
@@ -21,7 +20,6 @@ namespace TeamUno.Mario.Entities.Enemies
 
         private readonly SpriteAnimation _lakituAnimation;
         private readonly SpriteAnimation _cloudAnimation;
-        private readonly List<Spiny> _spinySpawns = new List<Spiny>();
         private readonly float _startingY;
         private float _sideChangeElapsed;
         private float _throwElapsed;
@@ -97,13 +95,6 @@ namespace TeamUno.Mario.Entities.Enemies
             Sprite.Draw(spriteBatch, Bounds, StateMachine.FacingDirection);
         }
 
-        internal List<Spiny> DrainSpinySpawns()
-        {
-            List<Spiny> result = new List<Spiny>(_spinySpawns);
-            _spinySpawns.Clear();
-            return result;
-        }
-
         private void UpdatePosition(float elapsedSeconds, Vector2 listener)
         {
             if (!_isRetreating
@@ -153,7 +144,7 @@ namespace TeamUno.Mario.Entities.Enemies
                 if (_cloudElapsed >= CloudDurationSeconds)
                 {
                     float direction = StateMachine.FacingDirection == FacingDirection.Right ? 1f : -1f;
-                    _spinySpawns.Add(EnemyFactory.CreateSpiny(
+                    QueueEnemySpawn(EnemyFactory.CreateSpiny(
                         Position,
                         direction * Spiny.ThrowSpeed));
                     _isInCloud = false;

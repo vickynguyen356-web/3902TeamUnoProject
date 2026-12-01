@@ -13,6 +13,10 @@ namespace TeamUno.Mario.World
 {
     internal class GameSession : IGameActions
     {
+        public const float DeepFryStageOneStartSeconds = 20f;
+        public const float DeepFryStageTwoStartSeconds = 60f;
+        public const float DeepFryStageThreeStartSeconds = 120f;
+
         private const float DeathDelaySeconds = 4f;
         private const float LevelTimerDurationSeconds = 300f;
         private const string StarTheme = "Audio/SoundEffects/invincibilityTheme";
@@ -32,6 +36,24 @@ namespace TeamUno.Mario.World
         private Color _backgroundColor;
         private bool _isUnderwater;
         private float _timeRemaining = LevelTimerDurationSeconds;
+        private float _runElapsedSeconds;
+        private float _levelElapsedSeconds;
+
+        public float RunElapsedSeconds
+        {
+            get
+            {
+                return _runElapsedSeconds;
+            }
+        }
+
+        public float LevelElapsedSeconds
+        {
+            get
+            {
+                return _levelElapsedSeconds;
+            }
+        }
 
         public GameProgress Progress { get; } = new GameProgress();
         public GameSessionState State { get; private set; } = GameSessionState.Title;
@@ -163,6 +185,8 @@ namespace TeamUno.Mario.World
 
         private void UpdateGameplay(GameTime gameTime, float elapsedSeconds, bool isJumpHeld)
         {
+            _runElapsedSeconds += elapsedSeconds;
+            _levelElapsedSeconds += elapsedSeconds;
             _timeRemaining = Math.Max(0f, _timeRemaining - elapsedSeconds);
             if (_timeRemaining <= 0f)
             {
@@ -236,6 +260,9 @@ namespace TeamUno.Mario.World
                 Player.DieFromFall();
             }
 
+            Rectangle? touchedFlagpole = Player.TouchedFlagpole;
+            Player.StopFlagpoleSlide();
+
             if (Player.IsDead)
             {
                 BeginDeath();
@@ -244,10 +271,11 @@ namespace TeamUno.Mario.World
             {
                 BeginBowserRescue();
             }
-            else if (Player.IsSlidingOnFlagpole
+            else if (touchedFlagpole.HasValue
+                && !Player.IsChangingForm
                 && (!Level.HasBowser || Level.IsBowserDefeated))
             {
-                BeginFlagpoleFinish();
+                BeginFlagpoleFinish(touchedFlagpole.Value);
             }
             else if (pipe != null && !Player.IsChangingForm)
             {
@@ -350,17 +378,19 @@ namespace TeamUno.Mario.World
             }
 
             _timeRemaining = LevelTimerDurationSeconds;
+            _runElapsedSeconds = 0f;
+            _levelElapsedSeconds = 0f;
             Player.Respawn();
             LoadArea(Level.Definition.LevelStartAreaId);
         }
 
-        private void BeginFlagpoleFinish()
+        private void BeginFlagpoleFinish(Rectangle flagpoleBounds)
         {
             _music.Stop();
             _isStarThemePlaying = false;
             SoundPlayer.Play("Audio/SoundEffects/flagpole");
             State = GameSessionState.FinishingLevel;
-            _levelFinish.BeginFlagSlide();
+            _levelFinish.BeginFlagSlide(Player, flagpoleBounds);
             Level.BeginFlagpoleSequence();
             Player.ClearControls();
             Level.ClearEnemies();
@@ -455,6 +485,8 @@ namespace TeamUno.Mario.World
             ShouldExit = false;
             Progress.Reset();
             _timeRemaining = LevelTimerDurationSeconds;
+            _runElapsedSeconds = 0f;
+            _levelElapsedSeconds = 0f;
             if (State == GameSessionState.GameOver || State == GameSessionState.Won)
             {
                 Player.Respawn();
@@ -491,7 +523,17 @@ namespace TeamUno.Mario.World
 
             if (Player.IsDead)
             {
+                _runElapsedSeconds = 0f;
+                _levelElapsedSeconds = 0f;
                 Player.Respawn();
+            }
+
+            if (!string.Equals(
+                Level.Definition.LevelStartAreaId,
+                definition.LevelStartAreaId,
+                StringComparison.OrdinalIgnoreCase))
+            {
+                _levelElapsedSeconds = 0f;
             }
 
             Level.LoadArea(definition);

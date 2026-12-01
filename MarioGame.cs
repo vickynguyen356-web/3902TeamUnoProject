@@ -165,25 +165,8 @@ namespace TeamUno.Mario
         {
             GraphicsDevice.Clear(Color.CornflowerBlue);
 
-            _spriteBatch.Begin(samplerState: SamplerState.PointClamp);
-            _gameRenderer.DrawBackground(
-                _spriteBatch,
-                GraphicsDevice.Viewport.Bounds,
-                isTitleScreen: _gameSession.State == GameSessionState.Title,
-                backgroundColor: _gameSession.BackgroundColor);
-            _spriteBatch.End();
-
-            if (_gameSession.State != GameSessionState.Title)
-            {
-                _spriteBatch.Begin(samplerState: SamplerState.PointClamp, transformMatrix: _gameSession.Camera.Transform);
-                _gameRenderer.DrawWorld(_spriteBatch, _gameSession, GraphicsDevice.Viewport.Bounds);
-                _spriteBatch.End();
-            }
-
-            _spriteBatch.Begin(samplerState: SamplerState.PointClamp);
-            _gameRenderer.DrawHud(_spriteBatch, _gameSession, _menu, _font, GraphicsDevice.Viewport.Bounds);
-            _gameRenderer.DrawTransitionOverlay(_spriteBatch, _gameSession, GraphicsDevice.Viewport.Bounds);
-            _spriteBatch.End();
+            _gameRenderer.Draw(
+                _spriteBatch, _gameSession, _menu, _font, GraphicsDevice.Viewport.Bounds);
 
             base.Draw(gameTime);
         }

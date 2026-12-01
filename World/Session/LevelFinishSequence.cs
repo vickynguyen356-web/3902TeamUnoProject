@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xna.Framework;
 using TeamUno.Mario.Entities.Player;
 
@@ -7,8 +8,13 @@ namespace TeamUno.Mario.World
     {
         private const float FlagpoleRunDelaySeconds = 0.6f;
         private const float LevelFinishDelaySeconds = 4.5f;
+        private const float SlideSpeed = 180f;
+        private const float WalkSpeed = 180f;
+        private const float WalkStartOffset = 34f;
+        private const float MaximumWalkFallSpeed = 900f;
         private Phase _phase;
         private float _waitRemaining;
+        private float _flagpoleBottomPositionY;
 
         private enum Phase
         {
@@ -18,9 +24,15 @@ namespace TeamUno.Mario.World
             WaitForFinish
         }
 
-        public void BeginFlagSlide()
+        public void BeginFlagSlide(MarioPlayer player, Rectangle flagpoleBounds)
         {
             _phase = Phase.FlagSlide;
+            _flagpoleBottomPositionY = flagpoleBounds.Bottom - player.Bounds.Height;
+            player.RequestFlagpoleSlide(flagpoleBounds);
+            player.ClearControls();
+            Vector2 position = new Vector2(
+                flagpoleBounds.Center.X - player.Bounds.Width / 2f, player.Position.Y);
+            player.ApplyMotion(position, new Vector2(0f, SlideSpeed), isGrounded: false);
         }
 
         public void BeginAfterBoss()
@@ -35,30 +47,21 @@ namespace TeamUno.Mario.World
             switch (_phase)
             {
                 case Phase.FlagSlide:
-                    player.UpdatePosition(elapsedSeconds);
-                    if (!player.IsSlidingOnFlagpole)
-                    {
-                        _phase = Phase.WaitBeforeWalk;
-                        _waitRemaining = FlagpoleRunDelaySeconds;
-                    }
+                    UpdateSlide(player, elapsedSeconds);
                     break;
                 case Phase.WaitBeforeWalk:
                     _waitRemaining -= elapsedSeconds;
                     if (_waitRemaining <= 0f)
                     {
-                        player.BeginLevelFinishWalk();
+                        Vector2 position = new Vector2(
+                            player.Position.X + WalkStartOffset, player.Position.Y);
+                        player.ApplyMotion(position, Vector2.Zero, isGrounded: false);
+                        player.SetHorizontalVelocity(WalkSpeed);
                         _phase = Phase.WalkToCastle;
                     }
                     break;
                 case Phase.WalkToCastle:
-                    Rectangle previousBounds = player.Bounds;
-                    player.UpdateLevelFinishWalk(elapsedSeconds);
-                    if (level.ResolveLevelFinishWalk(player, previousBounds))
-                    {
-                        player.StopLevelFinishWalk(player.Position.X);
-                        _phase = Phase.WaitForFinish;
-                        _waitRemaining = LevelFinishDelaySeconds;
-                    }
+                    UpdateWalk(player, level, elapsedSeconds);
                     break;
                 case Phase.WaitForFinish:
                     _waitRemaining -= elapsedSeconds;
@@ -66,6 +69,40 @@ namespace TeamUno.Mario.World
             }
 
             return false;
+        }
+
+        private void UpdateSlide(MarioPlayer player, float elapsedSeconds)
+        {
+            player.UpdatePosition(elapsedSeconds);
+            if (player.Position.Y < _flagpoleBottomPositionY)
+            {
+                return;
+            }
+
+            Vector2 position = new Vector2(player.Position.X, _flagpoleBottomPositionY);
+            player.ApplyMotion(position, Vector2.Zero, isGrounded: true);
+            player.StopFlagpoleSlide();
+            _phase = Phase.WaitBeforeWalk;
+            _waitRemaining = FlagpoleRunDelaySeconds;
+        }
+
+        private void UpdateWalk(MarioPlayer player, Level level, float elapsedSeconds)
+        {
+            elapsedSeconds = Math.Max(0f, elapsedSeconds);
+            Rectangle previousBounds = player.Bounds;
+            player.SetHorizontalVelocity(WalkSpeed);
+            if (!player.IsGrounded)
+            {
+                player.ApplyGravity(elapsedSeconds, MaximumWalkFallSpeed);
+            }
+
+            player.UpdatePosition(elapsedSeconds);
+            if (level.ResolveLevelFinishWalk(player, previousBounds))
+            {
+                player.ApplyMotion(player.Position, Vector2.Zero, isGrounded: true);
+                _phase = Phase.WaitForFinish;
+                _waitRemaining = LevelFinishDelaySeconds;
+            }
         }
     }
 }

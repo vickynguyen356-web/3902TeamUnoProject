@@ -30,7 +30,35 @@ namespace TeamUno.Mario.World
             _pixel.SetData(new Color[] { Color.White });
         }
 
-        public void DrawBackground(
+        public void Draw(
+            SpriteBatch spriteBatch,
+            GameSession session,
+            MenuScreen menu,
+            SpriteFont font,
+            Rectangle viewport)
+        {
+            spriteBatch.Begin(samplerState: SamplerState.PointClamp);
+            DrawBackground(
+                spriteBatch,
+                viewport,
+                isTitleScreen: session.State == GameSessionState.Title,
+                backgroundColor: session.BackgroundColor);
+            spriteBatch.End();
+
+            if (session.State != GameSessionState.Title)
+            {
+                spriteBatch.Begin(samplerState: SamplerState.PointClamp, transformMatrix: session.Camera.Transform);
+                DrawWorld(spriteBatch, session, viewport);
+                spriteBatch.End();
+            }
+
+            spriteBatch.Begin(samplerState: SamplerState.PointClamp);
+            DrawHud(spriteBatch, session, menu, font, viewport);
+            DrawTransitionOverlay(spriteBatch, session, viewport);
+            spriteBatch.End();
+        }
+
+        private void DrawBackground(
             SpriteBatch spriteBatch,
             Rectangle viewport,
             bool isTitleScreen,
@@ -45,7 +73,7 @@ namespace TeamUno.Mario.World
             spriteBatch.Draw(_pixel, viewport, backgroundColor);
         }
 
-        public void DrawWorld(SpriteBatch spriteBatch, GameSession session, Rectangle viewport)
+        private void DrawWorld(SpriteBatch spriteBatch, GameSession session, Rectangle viewport)
         {
             float cameraLeft = session.Camera.Position.X;
             DrawTiles(
@@ -133,7 +161,7 @@ namespace TeamUno.Mario.World
             }
         }
 
-        public void DrawHud(SpriteBatch spriteBatch, GameSession session, MenuScreen menu, SpriteFont font, Rectangle viewport)
+        private void DrawHud(SpriteBatch spriteBatch, GameSession session, MenuScreen menu, SpriteFont font, Rectangle viewport)
         {
             if (session.State == GameSessionState.Title)
             {
@@ -266,7 +294,7 @@ namespace TeamUno.Mario.World
             }
         }
 
-        public void DrawTransitionOverlay(SpriteBatch spriteBatch, GameSession session, Rectangle viewport)
+        private void DrawTransitionOverlay(SpriteBatch spriteBatch, GameSession session, Rectangle viewport)
         {
             if (session.State == GameSessionState.PipeTransition && session.PipeTransitionOpacity > 0f)
             {

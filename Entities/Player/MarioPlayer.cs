@@ -2,9 +2,6 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
-using TeamUno.Mario.Entities;
-using TeamUno.Mario.Entities.Projectiles;
-using TeamUno.Mario.Entities.Sprites;
 using TeamUno.Mario.Interfaces;
 using TeamUno.Mario.Audio;
 
@@ -13,12 +10,7 @@ namespace TeamUno.Mario.Entities.Player
     internal class MarioPlayer : IPlayer, IProjectileEmitter, ICollidable
     {
         public const int StandingHeight = 96;
-        private const float StarColorDuration = 0.12f;
         private const float DamageInvulnerabilityDurationSeconds = 2.5f;
-        private const float DamageFlashDurationSeconds = 0.1f;
-        private const float DamageFlashOpacity = 0.3f;
-        private const float FireballCooldownSeconds = 0.3f;
-        private const int MaximumActiveFireballs = 2;
         private const float SwimAcceleration = 700f;
         private const float MaximumSwimSpeed = 270f;
         private const float SwimGravity = 420f;
@@ -37,34 +29,19 @@ namespace TeamUno.Mario.Entities.Player
         private const float MaximumFallSpeed = 675f;
         private const float JumpVelocity = -657f;
         private const float JumpHoldAcceleration = -2225f;
-        private const float FlagpoleClimbSpeed = 180f;
-        private const float VineClimbSpeed = 180f;
 
-        private static readonly Color[] StarColors =
-        {
-            Color.White, Color.Red, Color.Green, Color.Blue
-        };
-
-        private float _starColorTime;
         private float _damageInvulnerabilityTimeRemaining;
-        private float _damageFlashTime;
-        private float _fireballCooldownTimeRemaining;
-        private readonly List<IProjectile> _activeFireballs = new List<IProjectile>();
-        private readonly ISprite _sprite;
-        private readonly IReadOnlyDictionary<EntityAnimationState, SpriteAnimation> _superAnimations;
-        private readonly IReadOnlyDictionary<EntityAnimationState, SpriteAnimation> _smallAnimations;
-        private readonly IReadOnlyDictionary<EntityAnimationState, SpriteAnimation> _fireAnimations;
-        private readonly IReadOnlyDictionary<PlayerForm, SpriteAnimation> _sprintRunAnimations;
         private readonly PlayerStateMachine _stateMachine;
+        private readonly MarioVineClimb _vineClimb;
+        private readonly MarioAppearance _appearance;
+        private readonly MarioFireballs _fireballs;
         private readonly List<IProjectile> _projectiles = new List<IProjectile>();
         private readonly IReadOnlyList<IProjectile> _readOnlyProjectiles;
-        private SpriteAnimation _formTransitionAnimation;
         private readonly Vector2 _startingPosition;
         private Vector2 _position;
         private Vector2 _velocity;
         private bool _isGrounded;
         private bool _isSwimming;
-        private bool _isDamageFlashDim;
         private FacingDirection _facingDirection = FacingDirection.Left;
         private float _movementDirection;
         private bool _jumpRequested;
@@ -73,13 +50,7 @@ namespace TeamUno.Mario.Entities.Player
         private bool _playJumpSoundPending;
         private bool _fireballRequested;
         private bool _pipeEntryRequested;
-        private bool _isSlidingOnFlagpole;
-        private bool _isLevelFinishWalking;
-        private bool _isClimbingVine;
-        private const float VineRegrabLockoutSeconds = 0.25f;
-        private float _vineRegrabLockoutRemaining;
-        private float _climbDirection;
-        private float _flagpoleBottomPositionY;
+        private Rectangle? _touchedFlagpole;
 
         public bool IsSwimming
         {
@@ -185,7 +156,15 @@ namespace TeamUno.Mario.Entities.Player
         {
             get
             {
-                return _isSlidingOnFlagpole;
+                return _touchedFlagpole.HasValue;
+            }
+        }
+
+        internal Rectangle? TouchedFlagpole
+        {
+            get
+            {
+                return _touchedFlagpole;
             }
         }
 
@@ -193,7 +172,7 @@ namespace TeamUno.Mario.Entities.Player
         {
             get
             {
-                return _isClimbingVine;
+                return _vineClimb.IsClimbing;
             }
         }
 
@@ -209,7 +188,7 @@ namespace TeamUno.Mario.Entities.Player
         {
             get
             {
-                return !IsDead && _damageInvulnerabilityTimeRemaining > 0f && _isDamageFlashDim;
+                return !IsDead && _damageInvulnerabilityTimeRemaining > 0f && _appearance.IsDamageFlashDim;
             }
         }
 
@@ -253,19 +232,10 @@ namespace TeamUno.Mario.Entities.Player
 
         public MarioPlayer(ISprite sprite, Vector2 position, PlayerForm startingForm = PlayerForm.Super)
         {
-            ArgumentNullException.ThrowIfNull(sprite);
-
-            _sprite = sprite;
-            _superAnimations = MarioSpriteFactory.CreateSuperAnimations();
-            _smallAnimations = MarioSpriteFactory.CreateSmallAnimations();
-            _fireAnimations = MarioSpriteFactory.CreateFireAnimations();
-            _sprintRunAnimations = new Dictionary<PlayerForm, SpriteAnimation>
-            {
-                { PlayerForm.Small, MarioSpriteFactory.CreateSprintRunAnimation(PlayerForm.Small) },
-                { PlayerForm.Super, MarioSpriteFactory.CreateSprintRunAnimation(PlayerForm.Super) },
-                { PlayerForm.Fire, MarioSpriteFactory.CreateSprintRunAnimation(PlayerForm.Fire) }
-            };
+            _appearance = new MarioAppearance(sprite);
             _stateMachine = new PlayerStateMachine(startingForm);
+            _vineClimb = new MarioVineClimb(this);
+            _fireballs = new MarioFireballs();
             _readOnlyProjectiles = _projectiles.AsReadOnly();
             _startingPosition = position;
             _position = position;
@@ -284,9 +254,9 @@ namespace TeamUno.Mario.Entities.Player
 
         public void Jump()
         {
-            if (_isClimbingVine)
+            if (IsClimbingVine)
             {
-                StopVineClimb();
+                _vineClimb.Stop();
             }
 
             _jumpRequested = true;
@@ -294,7 +264,7 @@ namespace TeamUno.Mario.Entities.Player
 
         public void Climb(float direction)
         {
-            _climbDirection = MathHelper.Clamp(direction, -1, 1);
+            _vineClimb.SetDirection(direction);
         }
 
         public void ThrowFireball()
@@ -334,7 +304,7 @@ namespace TeamUno.Mario.Entities.Player
         public void ActivateStar()
         {
             _stateMachine.ActivateStar();
-            _starColorTime = 0f;
+            _appearance.ResetStarColors();
         }
 
         public void BeginFormTransition(PlayerForm targetForm)
@@ -342,7 +312,7 @@ namespace TeamUno.Mario.Entities.Player
             int previousHeight = Bounds.Height;
             if (_stateMachine.BeginFormTransition(targetForm))
             {
-                StopVineClimb();
+                _vineClimb.Stop();
                 PreserveFeetPosition(previousHeight);
                 StartFormTransitionAnimation();
                 SoundPlayer.Play("Audio/SoundEffects/powerup");
@@ -353,39 +323,25 @@ namespace TeamUno.Mario.Entities.Player
         {
             int previousHeight = Bounds.Height;
             bool wasChangingForm = IsChangingForm;
-            _fireballCooldownTimeRemaining = Math.Max(0f, _fireballCooldownTimeRemaining - elapsedSeconds);
-            for (int index = _activeFireballs.Count - 1; index >= 0; index = index - 1)
-            {
-                if (_activeFireballs[index].IsDead)
-                {
-                    _activeFireballs.RemoveAt(index);
-                }
-            }
+            _fireballs.Update(elapsedSeconds);
             _damageInvulnerabilityTimeRemaining = Math.Max(
                 0f, _damageInvulnerabilityTimeRemaining - elapsedSeconds);
-            _vineRegrabLockoutRemaining = Math.Max(0f, _vineRegrabLockoutRemaining - elapsedSeconds);
+            _vineClimb.Update(elapsedSeconds);
 
-            UpdateDamageFlash(elapsedSeconds);
+            _appearance.UpdateDamageFlash(elapsedSeconds, IsDead, _damageInvulnerabilityTimeRemaining > 0f);
             if (wasChangingForm)
             {
                 ClearInputRequests();
             }
 
             _stateMachine.UpdateStar(elapsedSeconds);
-            if (IsStarActive && !IsDead)
-            {
-                _starColorTime = _starColorTime + elapsedSeconds;
-            }
-            else
-            {
-                _starColorTime = 0f;
-            }
+            _appearance.UpdateStarColors(elapsedSeconds, IsStarActive, IsDead);
             _stateMachine.UpdateThrowTimer(elapsedSeconds);
             _stateMachine.UpdateFormTransition(elapsedSeconds);
             if (wasChangingForm && !IsChangingForm)
             {
                 PreserveFeetPosition(previousHeight);
-                _formTransitionAnimation = null;
+                _appearance.EndFormTransition();
             }
         }
 
@@ -425,34 +381,36 @@ namespace TeamUno.Mario.Entities.Player
                         SoundPlayer.Play("Audio/SoundEffects/jump");
                     }
                 }
-            }     
+            }
 
-            if (_fireballRequested && _fireballCooldownTimeRemaining <= 0f
-                && _activeFireballs.Count < MaximumActiveFireballs
-                && _stateMachine.TryThrowFireball())
+            if (_fireballRequested)
             {
-                EmitFireball();
-                _fireballCooldownTimeRemaining = FireballCooldownSeconds;
+                IProjectile fireball = _fireballs.TryThrow(_stateMachine, Bounds, FacingDirection);
+                if (fireball != null)
+                {
+                    _projectiles.Add(fireball);
+                }
             }
 
             if (IsSlidingOnFlagpole)
             {
-                _velocity = new Vector2(0, FlagpoleClimbSpeed);
                 ClearInputRequests();
                 return;
             }
 
-            if (_isClimbingVine && _movementDirection == 0)
+            if (_vineClimb.TryUpdateVelocity(_movementDirection))
             {
-                _velocity = new Vector2(0, _climbDirection * VineClimbSpeed);
                 ClearInputRequests();
                 return;
             }
-            else if (_isClimbingVine)
-            {
-                StopVineClimb();
-            }
 
+            ApplyGravity(elapsedSeconds);
+
+            ClearInputRequests();
+        }
+
+        internal void ApplyGravity(float elapsedSeconds, float maximumFallSpeed = MaximumFallSpeed)
+        {
             if (IsSwimming)
             {
                 _velocity.Y = MathHelper.Clamp(
@@ -469,37 +427,22 @@ namespace TeamUno.Mario.Entities.Player
                 }
 
                 _velocity.Y = Math.Min(
-                    MaximumFallSpeed,
+                    maximumFallSpeed,
                     _velocity.Y + gravity * elapsedSeconds);
             }
-
-            ClearInputRequests();
         }
 
-        private void EmitFireball()
+        internal void SetHorizontalVelocity(float speed)
         {
-            float direction = -1f; // left
-            if (FacingDirection == FacingDirection.Right)
+            _velocity.X = speed;
+            if (speed > 0f)
             {
-                direction = 1f; // right
+                FacingDirection = FacingDirection.Right;
             }
-
-            Rectangle marioBounds = Bounds;
-            Vector2 position = new Vector2(
-                marioBounds.Right,
-                marioBounds.Center.Y - Fireball.FireballHeight / 2f);
-            if (direction < 0)
+            else if (speed < 0f)
             {
-                position.X = marioBounds.Left - Fireball.FireballWidth;
+                FacingDirection = FacingDirection.Left;
             }
-
-            Vector2 velocity = new Vector2(direction * Fireball.HorizontalSpeed, -Fireball.BlockBounceSpeed);
-            IProjectile fireball = ProjectileFactory.Create(
-                ProjectileType.Fireball, position, velocity, isEnemyProjectile: false);
-            _projectiles.Add(fireball);
-            // keep references after the level collects the newly fired projectiles
-            _activeFireballs.Add(fireball);
-            SoundPlayer.Play("Audio/SoundEffects/fireball");
         }
 
         private void UpdateHorizontalVelocity(float elapsedSeconds)
@@ -556,12 +499,6 @@ namespace TeamUno.Mario.Entities.Player
                 return;
             }
 
-            if (IsSlidingOnFlagpole)
-            {
-                UpdateFlagpolePosition(elapsedSeconds);
-                return;
-            }
-
             Position = Position + _velocity * elapsedSeconds;
             if (IsSwimming && Position.Y < 0f)
             {
@@ -588,18 +525,16 @@ namespace TeamUno.Mario.Entities.Player
         internal void EnterArea(Vector2 spawnFeet, bool isUnderwater = false)
         {
             IsSwimming = isUnderwater;
-            _activeFireballs.Clear();
+            _fireballs.Reset();
             _isSprinting = false;
             _isJumpHeld = false;
-            _fireballCooldownTimeRemaining = 0f;
-            StopVineClimb();
-            _isLevelFinishWalking = false;
+            _vineClimb.Stop();
             SetCrouching(false);
             Position = new Vector2(spawnFeet.X, spawnFeet.Y - Bounds.Height);
             _velocity = Vector2.Zero;
             IsGrounded = false;
             _playJumpSoundPending = false;
-            _climbDirection = 0;
+            _vineClimb.ClearInput();
             ClearPipeEntryRequest();
             StopFlagpoleSlide();
             ClearInputRequests();
@@ -641,119 +576,26 @@ namespace TeamUno.Mario.Entities.Player
             _velocity = exitVelocity;
         }
 
-        internal void StartFlagpoleSlide(float flagpoleCenterX, float flagpoleBottomY)
+        internal void RequestFlagpoleSlide(Rectangle flagpoleBounds)
         {
-            StopVineClimb();
-            _isSlidingOnFlagpole = true;
-            _flagpoleBottomPositionY = flagpoleBottomY - Bounds.Height;
-            Position = new Vector2(flagpoleCenterX - Bounds.Width / 2f, Position.Y);
-            _velocity = new Vector2(0, FlagpoleClimbSpeed);
-            IsGrounded = false;
+            _vineClimb.Stop();
+            _touchedFlagpole = flagpoleBounds;
             ClearInputRequests();
-        }
-
-        internal void BeginLevelFinishWalk()
-        {
-            _isLevelFinishWalking = true;
-            Position = new Vector2(Position.X + 34f, Position.Y);
-            FacingDirection = FacingDirection.Right;
-            _velocity = new Vector2(180f, 0f);
-            IsGrounded = false;
-        }
-
-        internal void UpdateLevelFinishWalk(float elapsedSeconds)
-        {
-            if (!_isLevelFinishWalking)
-            {
-                return;
-            }
-
-            elapsedSeconds = Math.Max(0f, elapsedSeconds);
-            _velocity.X = 180f;
-            if (!IsGrounded)
-            {
-                _velocity.Y = Math.Min(900f, _velocity.Y + Gravity * elapsedSeconds);
-            }
-
-            Position += _velocity * elapsedSeconds;
-            IsGrounded = false;
-        }
-
-        internal void StopLevelFinishWalk(float positionX)
-        {
-            _isLevelFinishWalking = false;
-            Position = new Vector2(positionX, Position.Y);
-            _velocity = Vector2.Zero;
-            IsGrounded = true;
         }
 
         internal void TryClimbVine(Rectangle vineBounds)
         {
-            if (IsDead || IsChangingForm || IsSwimming || _vineRegrabLockoutRemaining > 0f || (_climbDirection == 0 && !_isClimbingVine))
-            {
-                return;
-            }
-
-            if (!_isClimbingVine)
-            {
-                SoundPlayer.Play("Audio/SoundEffects/vine");
-            }
-
-            _isClimbingVine = true;
-            SetCrouching(false);
-
-            Rectangle playerBounds = Bounds;
-            float minimumY = vineBounds.Top;
-            float maximumY = vineBounds.Bottom - playerBounds.Height;
-            float positionY = MathHelper.Clamp(Position.Y, minimumY, Math.Max(minimumY, maximumY));
-            Position = new Vector2(vineBounds.Center.X - playerBounds.Width / 2f, positionY);
-            bool reachedBottom = positionY >= maximumY && _climbDirection >= 0;
-            bool reachedLimit = (positionY <= minimumY && _climbDirection < 0)
-                || (positionY >= maximumY && _climbDirection > 0);
-            float verticalVelocity = reachedLimit ? 0 : _climbDirection * VineClimbSpeed;
-            _velocity = new Vector2(0, verticalVelocity);
-            IsGrounded = reachedBottom;
+            _vineClimb.TryClimb(vineBounds);
         }
 
         internal void CompleteVineClimb(Vector2 position)
         {
-            StopVineClimb();
-            Position = position;
-            _velocity = Vector2.Zero;
-            IsGrounded = false;
-        }
-
-        private void StopVineClimb()
-        {
-            if (_isClimbingVine)
-            {
-                _vineRegrabLockoutRemaining = VineRegrabLockoutSeconds;
-            }
-
-            _isClimbingVine = false;
-            _velocity = new Vector2(_velocity.X, 0);
-        }
-
-        private void UpdateFlagpolePosition(float elapsedSeconds)
-        {
-            float nextPositionY = Position.Y + _velocity.Y * elapsedSeconds;
-            if (nextPositionY >= _flagpoleBottomPositionY)
-            {
-                nextPositionY = _flagpoleBottomPositionY;
-                _isSlidingOnFlagpole = false;
-                IsGrounded = true;
-            }
-
-            Position = new Vector2(Position.X, nextPositionY);
-            if (!IsSlidingOnFlagpole)
-            {
-                _velocity = Vector2.Zero;
-            }
+            _vineClimb.Complete(position);
         }
 
         internal void StopFlagpoleSlide()
         {
-            _isSlidingOnFlagpole = false;
+            _touchedFlagpole = null;
         }
 
         internal void DieFromFall()
@@ -764,7 +606,7 @@ namespace TeamUno.Mario.Entities.Player
             }
 
             _stateMachine.Die();
-            StopVineClimb();
+            _vineClimb.Stop();
             _velocity = Vector2.Zero;
             ClearInputRequests();
         }
@@ -778,74 +620,31 @@ namespace TeamUno.Mario.Entities.Player
             _stateMachine.UpdateAnimationState(
                 IsGrounded,
                 _velocity,
-                IsSlidingOnFlagpole || _isClimbingVine,
+                IsSlidingOnFlagpole || IsClimbingVine,
                 IsSwimming,
                 isDrifting);
 
             if (_playJumpSoundPending)
             {
                 _playJumpSoundPending = false;
-                if (!_isClimbingVine)
+                if (!IsClimbingVine)
                 {
-                    string jumpSound = IsSmall
-                        ? "Audio/SoundEffects/jumpsmall"
-                        : "Audio/SoundEffects/jump";
+                    string jumpSound = "Audio/SoundEffects/jump";
+                    if (IsSmall)
+                    {
+                        jumpSound = "Audio/SoundEffects/jumpsmall";
+                    }
                     SoundPlayer.Play(jumpSound);
                 }
             }
 
-            GameTime animationTime = gameTime;
-            bool holdingStillOnVine = _isClimbingVine && Math.Abs(_velocity.Y) < 0.01f;
-            if (holdingStillOnVine)
-            {
-                animationTime = new GameTime();   // zero elapsed time, so the frame doesn't advance
-            }
-            _sprite.Update(animationTime, GetAnimation());
-        }
-
-        private SpriteAnimation GetAnimation()
-        {
-            if (IsChangingForm)
-            {
-                return _formTransitionAnimation;
-            }
-
-            if (_isSprinting && AnimationState == EntityAnimationState.Run)
-            {
-                return _sprintRunAnimations[Form];
-            }
-
-            IReadOnlyDictionary<EntityAnimationState, SpriteAnimation> formAnimations;
-            switch (Form)
-            {
-                case PlayerForm.Small:
-                    formAnimations = _smallAnimations;
-                    break;
-                case PlayerForm.Fire:
-                    formAnimations = _fireAnimations;
-                    break;
-                default:
-                    formAnimations = _superAnimations;
-                    break;
-            }
-
-            SpriteAnimation animation;
-            if (formAnimations.TryGetValue(AnimationState, out animation))
-            {
-                return animation;
-            }
-
-            return formAnimations[EntityAnimationState.Idle];
+            _appearance.Update(gameTime, this, _isSprinting);
         }
 
         public void Reset()
         {
-            _starColorTime = 0f;
             _damageInvulnerabilityTimeRemaining = 0f;
-            _damageFlashTime = 0f;
-            _isDamageFlashDim = false;
-            _fireballCooldownTimeRemaining = 0f;
-            _activeFireballs.Clear();
+            _fireballs.Reset();
             _isSprinting = false;
             _isJumpHeld = false;
             IsSwimming = false;
@@ -854,16 +653,13 @@ namespace TeamUno.Mario.Entities.Player
             ClearInputRequests();
             ClearProjectiles();
             ClearPipeEntryRequest();
-            _formTransitionAnimation = null;
             IsGrounded = false;
-            _isSlidingOnFlagpole = false;
-            _isLevelFinishWalking = false;
-            _isClimbingVine = false;
+            StopFlagpoleSlide();
+            _vineClimb.Reset();
             _playJumpSoundPending = false;
-            _climbDirection = 0;
             FacingDirection = FacingDirection.Left;
             _stateMachine.Reset();
-            _sprite.Reset();
+            _appearance.Reset();
             UpdateAnimation(new GameTime());
         }
 
@@ -899,40 +695,22 @@ namespace TeamUno.Mario.Entities.Player
 
             if (IsDead)
             {
-                StopVineClimb();
+                _vineClimb.Stop();
                 _velocity.X = 0;
                 _movementDirection = 0;
                 _jumpRequested = false;
             }
         }
 
-        private void UpdateDamageFlash(float elapsedSeconds)
-        {
-            if (IsDead || _damageInvulnerabilityTimeRemaining <= 0f)
-            {
-                _damageFlashTime = 0f;
-                _isDamageFlashDim = false;
-                return;
-            }
-
-            _damageFlashTime = _damageFlashTime + elapsedSeconds;
-            while (_damageFlashTime >= DamageFlashDurationSeconds)
-            {
-                _damageFlashTime = _damageFlashTime - DamageFlashDurationSeconds;
-                _isDamageFlashDim = !_isDamageFlashDim;
-            }
-        }
-
         private void StartInvulnerabilityFrames()
         {
             _damageInvulnerabilityTimeRemaining = DamageInvulnerabilityDurationSeconds;
-            _damageFlashTime = 0f;
-            _isDamageFlashDim = false;
+            _appearance.StartDamageFlash();
         }
 
         public void SetCrouching(bool crouching)
         {
-            if (crouching && _isClimbingVine)
+            if (crouching && IsClimbingVine)
             {
                 return;
             }
@@ -944,17 +722,16 @@ namespace TeamUno.Mario.Entities.Player
 
         private void StartFormTransitionAnimation()
         {
-            _formTransitionAnimation = MarioSpriteFactory.CreateFormTransitionAnimation(
-                _stateMachine.TransitionStartForm, _stateMachine.TransitionTargetForm);
             ClearInputRequests();
-            _sprite.Update(new GameTime(), _formTransitionAnimation);
+            _appearance.StartFormTransition(
+                _stateMachine.TransitionStartForm, _stateMachine.TransitionTargetForm);
         }
 
         internal void ClearControls()
         {
             ClearInputRequests();
             ClearPipeEntryRequest();
-            _climbDirection = 0;
+            _vineClimb.ClearInput();
             _isSprinting = false;
             _isJumpHeld = false;
         }
@@ -974,18 +751,7 @@ namespace TeamUno.Mario.Entities.Player
 
         public void Draw(SpriteBatch spriteBatch)
         {
-            Color tint = Color.White;
-            if (IsStarActive && !IsDead)
-            {
-                // change colors while the star timer is running
-                int colorIndex = (int)(_starColorTime / StarColorDuration) % StarColors.Length;
-                tint = StarColors[colorIndex];
-            }
-            if (IsDamageFlashDim)
-            {
-                tint = tint * DamageFlashOpacity;
-            }
-            _sprite.Draw(spriteBatch, Bounds, FacingDirection, tint);
+            _appearance.Draw(spriteBatch, this);
         }
     }
 }
