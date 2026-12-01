@@ -8,7 +8,7 @@ namespace TeamUno.Mario.World
     internal class BlockSpawnDefinition
     {
         private readonly Vector2 _position;
-        private readonly BlockType _type;
+        private readonly IBlockType _type;
         private readonly int _width;
         private readonly int _height;
         private readonly ItemType? _contents;
@@ -36,7 +36,7 @@ namespace TeamUno.Mario.World
             }
         }
 
-        public BlockType Type
+        public IBlockType Type
         {
             get
             {
@@ -190,7 +190,7 @@ namespace TeamUno.Mario.World
 
         public BlockSpawnDefinition(
             Vector2 position,
-            BlockType type,
+            IBlockType type,
             int width = 48,
             int height = 48,
             ItemType? contents = null,

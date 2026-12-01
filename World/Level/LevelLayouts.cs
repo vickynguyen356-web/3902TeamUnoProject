@@ -301,7 +301,7 @@ namespace TeamUno.Mario.World
 
         private static void AddBlockRows(
             List<BlockSpawnDefinition> blocks,
-            BlockType type,
+            IBlockType type,
             int startX,
             int startY,
             int columns,
