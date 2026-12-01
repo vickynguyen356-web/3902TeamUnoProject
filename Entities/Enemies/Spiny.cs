@@ -26,6 +26,14 @@ namespace TeamUno.Mario.Entities.Enemies
             get { return SpinyHeight; }
         }
 
+        protected override bool TurnsAtLedges
+        {
+            get
+            {
+                return false;
+            }
+        }
+
         public Spiny(ISprite sprite, Vector2 position, float horizontalVelocity)
             : base(sprite, position)
         {

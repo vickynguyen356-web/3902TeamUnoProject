@@ -165,7 +165,23 @@ namespace TeamUno.Mario.Entities.Player
                 tint = tint * DamageFlashOpacity;
             }
 
-            _sprite.Draw(spriteBatch, player.Bounds, player.FacingDirection, tint);
+            FacingDirection facingDirection = player.FacingDirection;
+            float rotation = 0f;
+            if (player.IsGravityReversed)
+            {
+                rotation = MathHelper.Pi;
+                if (facingDirection == FacingDirection.Left)
+                {
+                    facingDirection = FacingDirection.Right;
+                }
+                else
+                {
+                    facingDirection = FacingDirection.Left;
+                }
+            }
+
+            _sprite.Draw(spriteBatch, player.Bounds, facingDirection, tint,
+                rotation, rotateAroundCenter: player.IsGravityReversed);
         }
 
         public void Reset()

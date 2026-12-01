@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.Xna.Framework;
 using TeamUno.Mario.Interfaces;
 
@@ -77,7 +77,7 @@ namespace TeamUno.Mario.Entities.Player
         {
             if (!isGrounded)
             {
-                if (!isGrounded)
+                if (velocity.Y < 0f)
                 {
                     return EntityAnimationState.Jump;
                 }

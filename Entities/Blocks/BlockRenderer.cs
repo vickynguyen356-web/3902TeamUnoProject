@@ -81,7 +81,7 @@ namespace TeamUno.Mario.Entities.Blocks
                 return;
             }
 
-            if (type == BlockType.Tile || type == BlockType.FlagPole)
+            if (type == BlockType.Tile || type == BlockType.Invisible)
             {
                 return;
             }
@@ -107,7 +107,14 @@ namespace TeamUno.Mario.Entities.Blocks
                 return;
             }
 
-            if (TryDrawReferenceTile(spriteBatch, tileSheetTexture, type, sprite, bounds))
+            if (type == BlockType.FlagPole && tileSheetTexture != null)
+            {
+                DrawFlagpole(spriteBatch, tileSheetTexture, bounds);
+                return;
+            }
+
+            if (type != BlockType.FlagPole
+                && TryDrawReferenceTile(spriteBatch, tileSheetTexture, type, sprite, bounds))
             {
                 return;
             }
@@ -136,6 +143,28 @@ namespace TeamUno.Mario.Entities.Blocks
             }
 
             spriteBatch.Draw(blockTexture, bounds, sourceRectangle, Color.White);
+        }
+
+        private void DrawFlagpole(SpriteBatch spriteBatch, Texture2D tileSheetTexture, Rectangle bounds)
+        {
+            int topTileId = _tileId ?? 101;
+            int bodyTileId = topTileId;
+            if (BlockTileIds.GetReferenceBlockId(topTileId) == 101)
+            {
+                bodyTileId += 48;
+            }
+
+            for (int offset = 0; offset < bounds.Height; offset += DefaultHeight)
+            {
+                int tileId = bodyTileId;
+                if (offset == 0)
+                {
+                    tileId = topTileId;
+                }
+                Rectangle destination = new Rectangle(bounds.Left, bounds.Top + offset,
+                    bounds.Width, Math.Min(DefaultHeight, bounds.Height - offset));
+                spriteBatch.Draw(tileSheetTexture, destination, LevelTile.GetSourceRectangle(tileId), Color.White);
+            }
         }
 
         private void DrawSpring(

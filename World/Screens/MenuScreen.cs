@@ -73,13 +73,6 @@ namespace TeamUno.Mario.World
             _session = session;
             _bindings = bindings;
             _areaIds = new List<string>(areaIds);
-            _areaIds.RemoveAll(areaId =>
-                !string.Equals(areaId, "World1-1", System.StringComparison.OrdinalIgnoreCase)
-                && !string.Equals(areaId, "overworld", System.StringComparison.OrdinalIgnoreCase)
-                && !string.Equals(areaId, "underground", System.StringComparison.OrdinalIgnoreCase)
-                && !string.Equals(areaId, "underwater", System.StringComparison.OrdinalIgnoreCase)
-                && !string.Equals(areaId, "test", System.StringComparison.OrdinalIgnoreCase)
-                && !string.Equals(areaId, "bowser-party", System.StringComparison.OrdinalIgnoreCase));
             _levelColumns = BuildLevelColumns(_areaIds);
         }
 

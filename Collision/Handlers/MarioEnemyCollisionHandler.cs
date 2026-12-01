@@ -63,9 +63,16 @@ namespace TeamUno.Mario.Collision.Handlers
             }
             
             Rectangle enemyBounds = second.CollisionBounds;
-            bool isStomping = first.Velocity.Y > 0f
-                && info.FirstPreviousBounds.Bottom <= enemyBounds.Top
-                && first.Bounds.Bottom >= enemyBounds.Top
+            bool crossedEnemy = info.FirstPreviousBounds.Bottom <= enemyBounds.Top
+                && first.Bounds.Bottom >= enemyBounds.Top;
+            if (first.IsGravityReversed)
+            {
+                crossedEnemy = info.FirstPreviousBounds.Top >= enemyBounds.Bottom
+                    && first.Bounds.Top <= enemyBounds.Bottom;
+            }
+
+            bool isStomping = first.Velocity.Y * first.GravityDirection > 0f
+                && crossedEnemy
                 && first.Bounds.Right > enemyBounds.Left
                 && first.Bounds.Left < enemyBounds.Right;
             // take damage if hitting enemy from the side/bottom, or enemy is Bowser/Piranha Plant
@@ -99,8 +106,13 @@ namespace TeamUno.Mario.Collision.Handlers
 
             Vector2 position = first.Position;
             position.Y = enemyBounds.Top - first.Bounds.Height;
+            if (first.IsGravityReversed)
+            {
+                position.Y = enemyBounds.Bottom;
+            }
+
             Vector2 velocity = first.Velocity;
-            velocity.Y = StompBounceVelocity;
+            velocity.Y = StompBounceVelocity * first.GravityDirection;
             first.ApplyMotion(position, velocity, isGrounded: false);
         }
     }

@@ -83,6 +83,28 @@ namespace TeamUno.Mario.World
                             + block.DestinationArea + "'");
                     }
                 }
+
+                foreach (VineSpawnDefinition vine in definition.Vines)
+                {
+                    if (vine.DestinationArea == null)
+                    {
+                        continue;
+                    }
+
+                    LevelDefinition destination;
+                    if (!areas.TryGetValue(vine.DestinationArea, out destination))
+                    {
+                        throw new InvalidDataException(
+                            "Level '" + definition.Id + "' contains a vine to missing area '"
+                            + vine.DestinationArea + "'");
+                    }
+                    if (!destination.SpawnPoints.ContainsKey(vine.DestinationSpawn))
+                    {
+                        throw new InvalidDataException(
+                            "Vine in level '" + definition.Id + "' points to missing spawn '"
+                            + vine.DestinationSpawn + "' in '" + vine.DestinationArea + "'");
+                    }
+                }
             }
 
             return areas;
@@ -226,7 +248,10 @@ namespace TeamUno.Mario.World
                 backgroundTiles: backgroundTiles,
                 foregroundTiles: foregroundTiles,
                 aboveForegroundTiles: aboveForegroundTiles,
-                cameraStart: new Vector2(cameraStart.Item1 * TileSize, cameraStart.Item2 * TileSize));
+                cameraStart: new Vector2(cameraStart.Item1 * TileSize, cameraStart.Item2 * TileSize),
+                trolls: TrollSettingsParser.Read(properties, propertiesPath),
+                isSecretEnding: string.Equals(GetOptionalSingleProperty(properties, "SECRET_ENDING"),
+                    "TRUE", StringComparison.OrdinalIgnoreCase));
         }
     }
 }

@@ -34,7 +34,8 @@ namespace TeamUno.Mario.World
             @"\((?<targetX>\d+)\s*,\s*(?<targetY>\d+)\)\s*" +
             @"\((?<cameraX>\d+)\s*,\s*(?<cameraY>\d+)\)\s+" +
             @"(?<resetY>\d+)\s*\((?<resetX>\d+)\s*,\s*(?<resetPositionY>\d+)\)\s+" +
-            @"(?<cameraMax>\d+)\s+(?<background>\w+)\s+(?<levelType>\w+)",
+            @"(?<cameraMax>\d+)\s+(?<background>\w+)\s+(?<levelType>\w+)" +
+            @"(?:\s+TO\s+(?<area>[\w-]+)\s+(?<spawn>[\w-]+))?",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
         internal static List<MovingPlatformSpawnDefinition> ParseMovingPlatforms(
@@ -125,6 +126,13 @@ namespace TeamUno.Mario.World
             foreach (Match match in VinePattern.Matches(value))
             {
                 string levelType = match.Groups["levelType"].Value;
+                string destinationArea = null;
+                string destinationSpawn = "start";
+                if (match.Groups["area"].Success)
+                {
+                    destinationArea = match.Groups["area"].Value;
+                    destinationSpawn = match.Groups["spawn"].Value;
+                }
                 result.Add(new VineSpawnDefinition(
                     new Vector2(ParseGroup(match, "x") * TileSize, ParseGroup(match, "y") * TileSize),
                     new Vector2(
@@ -140,7 +148,9 @@ namespace TeamUno.Mario.World
                     ParseGroup(match, "cameraMax") * TileSize,
                     ParseBackgroundColor(match.Groups["background"].Value),
                     levelType,
-                    GetMusicTrack(levelType)));
+                    GetMusicTrack(levelType),
+                    destinationArea,
+                    destinationSpawn));
             }
 
             return result;

@@ -39,7 +39,7 @@ namespace TeamUno.Mario.Collision.Handlers
             Rectangle blockBounds = block.Bounds;
             if (block.Type == BlockType.Invisible)
             {
-                ResolveHitFromBelow(player, block, blockBounds, info.FirstPreviousBounds);
+                ResolveHeadHit(player, block, blockBounds, info.FirstPreviousBounds);
                 return;
             }
 
@@ -59,8 +59,7 @@ namespace TeamUno.Mario.Collision.Handlers
                 return;
             }
 
-            // Put his feet on top, stop the fall, and let him jump again
-            if (ResolveHitFromBelow(player, block, blockBounds, info.FirstPreviousBounds))
+            if (ResolveHeadHit(player, block, blockBounds, info.FirstPreviousBounds))
             {
                 return;
             }
@@ -83,25 +82,35 @@ namespace TeamUno.Mario.Collision.Handlers
         {
             Rectangle playerBounds = player.Bounds;
             Vector2 velocity = player.Velocity;
-            bool crossedBlockTop = previousPlayerBounds.Bottom <= blockBounds.Top
+            bool crossedSurface = previousPlayerBounds.Bottom <= blockBounds.Top
                 && playerBounds.Bottom >= blockBounds.Top;
+            if (player.IsGravityReversed)
+            {
+                crossedSurface = previousPlayerBounds.Top >= blockBounds.Bottom
+                    && playerBounds.Top <= blockBounds.Bottom;
+            }
+
             bool horizontalSupport = playerBounds.Right > blockBounds.Left
                 && playerBounds.Left < blockBounds.Right;
-
-            if (velocity.Y < 0 || !crossedBlockTop || !horizontalSupport)
+            if (velocity.Y * player.GravityDirection < 0f || !crossedSurface || !horizontalSupport)
             {
                 return false;
             }
 
             Vector2 position = player.Position;
             position.Y = blockBounds.Top - playerBounds.Height;
+            if (player.IsGravityReversed)
+            {
+                position.Y = blockBounds.Bottom;
+            }
+
             velocity.Y = 0;
             player.ApplyMotion(position, velocity, isGrounded: true);
             player.StopFlagpoleSlide();
             return true;
         }
 
-        private static bool ResolveHitFromBelow(
+        private static bool ResolveHeadHit(
             MarioPlayer player,
             IBlock block,
             Rectangle blockBounds,
@@ -109,10 +118,15 @@ namespace TeamUno.Mario.Collision.Handlers
         {
             Rectangle playerBounds = player.Bounds;
             Vector2 velocity = player.Velocity;
-            bool crossedBlockBottom = previousPlayerBounds.Top >= blockBounds.Bottom
+            bool crossedSurface = previousPlayerBounds.Top >= blockBounds.Bottom
                 && playerBounds.Top <= blockBounds.Bottom;
+            if (player.IsGravityReversed)
+            {
+                crossedSurface = previousPlayerBounds.Bottom <= blockBounds.Top
+                    && playerBounds.Bottom >= blockBounds.Top;
+            }
 
-            if (velocity.Y >= 0 || !crossedBlockBottom
+            if (velocity.Y * player.GravityDirection >= 0f || !crossedSurface
                 || playerBounds.Right <= blockBounds.Left || playerBounds.Left >= blockBounds.Right)
             {
                 return false;
@@ -120,6 +134,11 @@ namespace TeamUno.Mario.Collision.Handlers
 
             Vector2 position = player.Position;
             position.Y = blockBounds.Bottom;
+            if (player.IsGravityReversed)
+            {
+                position.Y = blockBounds.Top - playerBounds.Height;
+            }
+
             velocity.Y = 0;
             player.ApplyMotion(position, velocity, isGrounded: false);
             block.HitFromBelow(!player.IsSmall, player.IsSmall);

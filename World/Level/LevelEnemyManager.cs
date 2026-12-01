@@ -10,7 +10,7 @@ namespace TeamUno.Mario.World
 {
     internal sealed class LevelEnemyManager
     {
-        public static bool Update(
+        public static void Update(
             GameTime gameTime,
             LevelDefinition definition,
             Vector2? listenerPosition,
@@ -18,10 +18,8 @@ namespace TeamUno.Mario.World
             IReadOnlyList<IBlock> readOnlyBlocks,
             List<IEnemy> enemies,
             List<IProjectile> projectiles,
-            bool hasBowser)
+            Action<IEnemy> addEnemy)
         {
-            bool isBowserDefeated = false;
-
             for (int index = enemies.Count - 1; index >= 0; index--)
             {
                 IEnemy enemy = enemies[index];
@@ -75,12 +73,7 @@ namespace TeamUno.Mario.World
                 {
                     foreach (IEnemy spawnedEnemy in movingEnemy.EnemySpawns)
                     {
-                        if (spawnedEnemy is Enemy enemyInstance)
-                        {
-                            enemyInstance.SetWorldBlocks(readOnlyBlocks);
-                        }
-
-                        enemies.Add(spawnedEnemy);
+                        addEnemy(spawnedEnemy);
                     }
 
                     movingEnemy.ClearEnemySpawns();
@@ -114,27 +107,12 @@ namespace TeamUno.Mario.World
                 }
             }
 
-            if (hasBowser)
-            {
-                isBowserDefeated = true;
-                foreach (IEnemy enemy in enemies)
-                {
-                    if (enemy is Bowser bowser && !bowser.IsDead)
-                    {
-                        isBowserDefeated = false;
-                        break;
-                    }
-                }
-            }
-
-            return isBowserDefeated;
         }
 
         public static bool TryReviveShell(
             KoopaShell shell,
             IReadOnlyList<IBlock> blocks,
-            IReadOnlyList<IBlock> readOnlyBlocks,
-            IList<IEnemy> enemies)
+            Action<IEnemy> addEnemy)
         {
             float x = shell.Position.X
                 + (KoopaShell.ShellWidth - Koopa.KoopaWidth) / 2f;
@@ -168,12 +146,7 @@ namespace TeamUno.Mario.World
             IEnemy newEnemy = EnemyFactory.Create(
                 EnemyType.Koopa,
                 new Vector2(x, y));
-            if (newEnemy is Enemy walkingEnemy)
-            {
-                walkingEnemy.SetWorldBlocks(readOnlyBlocks);
-            }
-
-            enemies.Add(newEnemy);
+            addEnemy(newEnemy);
             shell.Kill();
             return true;
         }

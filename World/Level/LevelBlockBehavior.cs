@@ -42,7 +42,7 @@ namespace TeamUno.Mario.World
                     }
 
                     newVines.Add(new Block(
-                        block.Position,
+                        new Vector2(block.Position.X, block.Position.Y - TileSize),
                         BlockType.Vine,
                         width: TileSize,
                         height: TileSize,
@@ -93,7 +93,7 @@ namespace TeamUno.Mario.World
             MarioPlayer player,
             Rectangle previousPlayerBounds)
         {
-            if (player.IsDead || player.Velocity.Y < 0f)
+            if (player.IsDead || player.Velocity.Y * player.GravityDirection < 0f)
             {
                 return;
             }
@@ -115,13 +115,28 @@ namespace TeamUno.Mario.World
                     && previousPlayerBounds.Bottom <= previousPlatformBounds.Top + 2
                     && previousPlayerBounds.Right > previousPlatformBounds.Left
                     && previousPlayerBounds.Left < previousPlatformBounds.Right;
+                if (player.IsGravityReversed)
+                {
+                    stoodOnPlatform =
+                        previousPlayerBounds.Top >= previousPlatformBounds.Bottom - 2
+                        && previousPlayerBounds.Top <= previousPlatformBounds.Bottom + 1
+                        && previousPlayerBounds.Right > previousPlatformBounds.Left
+                        && previousPlayerBounds.Left < previousPlatformBounds.Right;
+                }
                 if (!stoodOnPlatform)
                 {
                     continue;
                 }
 
                 Vector2 position = player.Position + movement;
-                position.Y = block.Bounds.Top - player.Bounds.Height;
+                if (player.IsGravityReversed)
+                {
+                    position.Y = block.Bounds.Bottom;
+                }
+                else
+                {
+                    position.Y = block.Bounds.Top - player.Bounds.Height;
+                }
                 Vector2 velocity = player.Velocity;
                 velocity.Y = 0f;
                 player.ApplyMotion(position, velocity, isGrounded: true);

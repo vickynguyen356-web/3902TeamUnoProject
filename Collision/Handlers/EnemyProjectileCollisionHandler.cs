@@ -23,53 +23,43 @@ namespace TeamUno.Mario.Collision.Handlers
             _progress = progress;
         }
 
-        public void Handle(IEnemy first, IProjectile second, CollisionInfo info)
+        public void Handle(IEnemy enemy, IProjectile projectile, CollisionInfo info)
         {
-            if (first.IsDead || second.IsDead || first is FireBarSegment || first is BulletBill
-                || first is BulletBillCannon)
+            if (enemy.IsDead || projectile.IsDead || enemy is FireBarSegment
+                || enemy is BulletBill || enemy is BulletBillCannon)
             {
                 return;
             }
 
-            KoopaShell shell = second as KoopaShell;
-            if ( shell != null && shell.IsKnockOff)
+            bool marioFireball = projectile.Type == ProjectileType.Fireball && !projectile.IsEnemyProjectile;
+            bool movingShell = projectile is KoopaShell shell && shell.IsMoving && !shell.IsKnockOff;
+            if (!marioFireball && !movingShell)
             {
                 return;
             }
 
-            bool isMarioFireball = second.Type == ProjectileType.Fireball && !second.IsEnemyProjectile;
-            bool isMovingShell = shell != null && shell.IsMoving;
-            if (!isMarioFireball && !isMovingShell)
+            if (enemy is Bowser bowser)
             {
-                return;
-            }
-
-            if (first is Bowser && !isMarioFireball)
-            {
-                return;
-            }
-
-            if (first is Bowser)
-            {
-                first.TakeDamage();
-                if (first.IsDead)
+                if (!marioFireball)
+                {
+                    return;
+                }
+                bowser.TakeFireballHit();
+                if (bowser.IsDead)
                 {
                     _progress.AddScore(5000);
                 }
-            } else
+            }
+            else
             {
-                first.Kill();
+                enemy.Kill();
                 _progress.AddScore(100);
             }
 
-            if (isMarioFireball)
+            SoundPlayer.Play("Audio/SoundEffects/kickkill");
+            if (marioFireball)
             {
-                SoundPlayer.Play("Audio/SoundEffects/kickkill");
-                second.Kill();
-            }
-            else if (isMovingShell)
-            {
-                SoundPlayer.Play("Audio/SoundEffects/kickkill");
+                projectile.Kill();
             }
         }
     }

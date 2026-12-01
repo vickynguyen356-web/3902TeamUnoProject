@@ -1,0 +1,18 @@
+READABILITY REVIEW
+
+Author of code review: Jake Hanna
+Date of code review: 11/30/2026
+Sprint number: 5
+File reviewed: Entities/Blocks/BlockTypes.cs
+Author of file: Isha
+Minutes taken to complete review: 30
+
+Comments:
+The separate block classes make individual behaviors easier to find.
+BrickBlockType keeps the breaking and item-release rules together,
+and BlockHitResult makes it clear what Block needs to change afterward.
+
+There is still a lot in this one file: the interface, result class,
+shared block types, and all the implementations. Putting the larger
+implementations in separate files would make navigation easier.
+

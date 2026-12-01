@@ -168,7 +168,7 @@ namespace TeamUno.Mario.Entities.Enemies
                 isHazard);
         }
 
-        private static KoopaShell CreateKoopaShell(Vector2 shellPos)
+        internal static KoopaShell CreateKoopaShell(Vector2 shellPos)
         {
             ISprite shellSprite = ProjectileSpriteFactory.Create(
         ProjectileType.KoopaShell, _enemyTexture, null);

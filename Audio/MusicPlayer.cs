@@ -1,7 +1,9 @@
-﻿using Microsoft.Xna.Framework.Audio;
+using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Media;
+using System;
 using System.Collections.Generic;
+using TeamUno.Mario.World;
 
 namespace TeamUno.Mario.Audio
 {
@@ -13,9 +15,13 @@ namespace TeamUno.Mario.Audio
         private string _currentTrack;
         private SoundEffectInstance _interrupt;
 
-        public MusicPlayer(ContentManager content)
+        public DeepFryTimer DeepFry { get; }
+
+        public MusicPlayer(ContentManager content, DeepFryTimer deepFry)
         {
+            ArgumentNullException.ThrowIfNull(deepFry);
             _content = content;
+            DeepFry = deepFry;
             MediaPlayer.IsRepeating = true;
             MediaPlayer.Volume = 0.5f;
         }

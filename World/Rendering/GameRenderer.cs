@@ -169,12 +169,21 @@ namespace TeamUno.Mario.World
                 return;
             }
 
+            string lives = session.Progress.Lives.ToString(CultureInfo.InvariantCulture);
+            if (session.Progress.InfiniteLives)
+            {
+                lives = "Unlimited";
+            }
             string progress = "Area: " + session.Level.Definition.Id
                 + "     Score: " + session.Progress.Score.ToString("D6", CultureInfo.InvariantCulture)
                 + "     Coins: " + session.Progress.Coins + " / 100"
-                + "     Lives: " + session.Progress.Lives
+                + "     Lives: " + lives
                 + "     Time: " + session.TimeRemaining.ToString("D3", CultureInfo.InvariantCulture);
             string controls = "Move: A/D or arrows   Sprint: Shift/RT   Jump: W/Space or Pad A   Fire: Z/N or Pad X   Pipe: Down/B   Pause: Esc/Start";
+            if (session.Level.Definition.Trolls.Enabled)
+            {
+                progress += "     Heat: " + session.DeepFryStage + "/3";
+            }
             int panelHeight = 66;
             if (session.Level.Definition.Id == "test")
             {
@@ -205,9 +214,16 @@ namespace TeamUno.Mario.World
 
             if (session.State == GameSessionState.Won)
             {
+                string title = "COURSE CLEAR!";
+                string ending = "You completed every area.";
+                if (session.Level.Definition.IsSecretEnding)
+                {
+                    title = "SECRET ENDING";
+                    ending = "You escaped the deep-fried cave!";
+                }
                 spriteBatch.Draw(_pixel, viewport, Color.Black * 0.62f);
                 DrawEndScreen(spriteBatch, font, viewport,
-                    "COURSE CLEAR!", "You completed every area.",
+                    title, ending,
                     "Score: " + session.Progress.Score + "     Time: " + session.TimeRemaining,
                     "A / Enter / R: replay     Back / Q: quit");
                 return;

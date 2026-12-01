@@ -32,7 +32,20 @@ namespace TeamUno.Mario.Entities.Enemies
         public const int MaximumHealth = 3;
         public int Health { get; private set; } = MaximumHealth;
         private const float HitFlashDuration = 0.25f;
+        private const int MaximumFirePower = 5;
+        private const float SpeedIncreasePerHit = 0.25f;
         private float _hitFlashTimer;
+        private float _powerFlashTimer;
+        private int _firePower;
+        public bool AbsorbsFireballs { get; set; }
+
+        private float SpeedMultiplier
+        {
+            get
+            {
+                return 1f + _firePower * SpeedIncreasePerHit;
+            }
+        }
 
         public override int Width
         {
@@ -58,8 +71,12 @@ namespace TeamUno.Mario.Entities.Enemies
                 {
                     return Color.Red;
                 }
+                if (_powerFlashTimer > 0f)
+                {
+                    return Color.Yellow;
+                }
 
-                return Color.White;
+                return Color.Lerp(Color.White, Color.OrangeRed, _firePower / (float)MaximumFirePower);
             }
         }
 
@@ -108,7 +125,7 @@ namespace TeamUno.Mario.Entities.Enemies
             else
             {
                 UpdatePatrol(elapsedSeconds);
-                if (_fireTimer >= FireInterval)
+                if (_fireTimer >= FireInterval / SpeedMultiplier)
                 {
                     SpitFire();
                 }
@@ -117,6 +134,10 @@ namespace TeamUno.Mario.Entities.Enemies
             if (_hitFlashTimer > 0f)
             {
                 _hitFlashTimer = System.Math.Max(0f, _hitFlashTimer - elapsedSeconds);
+            }
+            if (_powerFlashTimer > 0f)
+            {
+                _powerFlashTimer = System.Math.Max(0f, _powerFlashTimer - elapsedSeconds);
             }
 
             UpdateAnimation(gameTime);
@@ -145,26 +166,26 @@ namespace TeamUno.Mario.Entities.Enemies
             if (Position.X <= _leftBound)
             {
                 Position = new Vector2(_leftBound, Position.Y);
-                Velocity.X = WalkSpeed;
+                Velocity.X = WalkSpeed * SpeedMultiplier;
             }
             else if (Position.X >= _rightBound)
             {
                 Position = new Vector2(_rightBound, Position.Y);
-                Velocity.X = -WalkSpeed;
+                Velocity.X = -WalkSpeed * SpeedMultiplier;
             }
         }
 
         private void UpdateSpitFire(float elapsedSeconds)
         {
-            if (_fireAttack.Update(elapsedSeconds))
+            if (_fireAttack.Update(elapsedSeconds * SpeedMultiplier))
             {
                 if (StateMachine.FacingDirection == FacingDirection.Left)
                 {
-                    Velocity.X = -WalkSpeed;
+                    Velocity.X = -WalkSpeed * SpeedMultiplier;
                 }
                 else
                 {
-                    Velocity.X = WalkSpeed;
+                    Velocity.X = WalkSpeed * SpeedMultiplier;
                 }
             }
         }
@@ -198,7 +219,7 @@ namespace TeamUno.Mario.Entities.Enemies
 
             float fireY = Position.Y + MouthHeight - BowserFire.FireHeight / 2f;
             Vector2 firePosition = new Vector2(fireX, fireY);
-            Vector2 fireVelocity = new Vector2(direction * FireSpeed, 0f);
+            Vector2 fireVelocity = new Vector2(direction * FireSpeed * SpeedMultiplier, 0f);
             QueueProjectile(
                 ProjectileType.BowserFire,
                 firePosition,
@@ -215,6 +236,29 @@ namespace TeamUno.Mario.Entities.Enemies
             else
             {
                 UpdateMovementAnimation(gameTime, _bowserAnimations);
+            }
+        }
+
+        public void TakeFireballHit()
+        {
+            if (IsDead)
+            {
+                return;
+            }
+            if (!AbsorbsFireballs)
+            {
+                TakeDamage();
+                if (IsDead)
+                {
+                    return;
+                }
+            }
+
+            _firePower = System.Math.Min(MaximumFirePower, _firePower + 1);
+            _powerFlashTimer = HitFlashDuration;
+            if (!_fireAttack.IsActive && Velocity.X != 0f)
+            {
+                Velocity.X = System.Math.Sign(Velocity.X) * WalkSpeed * SpeedMultiplier;
             }
         }
 

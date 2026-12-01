@@ -5,7 +5,7 @@ namespace TeamUno.Mario.Entities.Enemies
     internal static class LakituSpriteFactory
     {
         private const float FrameDurationSeconds = 4f / 60f;
-        private const int LakituTileId = 87;
+        private const int LakituTileId = 50;
         private const int CloudTileId = 86;
 
         internal static SpriteAnimation CreateLakituAnimation()

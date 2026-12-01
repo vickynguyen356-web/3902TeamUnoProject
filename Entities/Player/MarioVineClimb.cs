@@ -54,12 +54,16 @@ namespace TeamUno.Mario.Entities.Player
             _player.SetCrouching(false);
 
             Rectangle playerBounds = _player.Bounds;
-            float minimumY = vineBounds.Top;
             float maximumY = vineBounds.Bottom - playerBounds.Height;
+            float minimumY = Math.Min(vineBounds.Top, maximumY);
             float positionY = MathHelper.Clamp(
-                _player.Position.Y, minimumY, Math.Max(minimumY, maximumY));
+                _player.Position.Y, minimumY, maximumY);
             Vector2 position = new Vector2(vineBounds.Center.X - playerBounds.Width / 2f, positionY);
-            bool reachedBottom = positionY >= maximumY && _climbDirection >= 0;
+            bool reachedSupport = positionY >= maximumY && _climbDirection >= 0;
+            if (_player.IsGravityReversed)
+            {
+                reachedSupport = positionY <= minimumY && _climbDirection <= 0;
+            }
             bool reachedLimit = (positionY <= minimumY && _climbDirection < 0)
                 || (positionY >= maximumY && _climbDirection > 0);
             float verticalVelocity = _climbDirection * VineClimbSpeed;
@@ -68,7 +72,7 @@ namespace TeamUno.Mario.Entities.Player
                 verticalVelocity = 0;
             }
 
-            _player.ApplyMotion(position, new Vector2(0, verticalVelocity), reachedBottom);
+            _player.ApplyMotion(position, new Vector2(0, verticalVelocity), reachedSupport);
         }
 
         public bool TryUpdateVelocity(float movementDirection)

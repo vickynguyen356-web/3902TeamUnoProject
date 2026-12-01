@@ -1,6 +1,7 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Content;
+using TeamUno.Mario.World;
 
 namespace TeamUno.Mario.Audio
 {
@@ -10,9 +11,12 @@ namespace TeamUno.Mario.Audio
             new Dictionary<string, SoundEffect>();
         private static ContentManager _content;
 
-        public static void Initialize(ContentManager content)
+        public static DeepFryTimer DeepFry { get; private set; }
+
+        public static void Initialize(ContentManager content, DeepFryTimer deepFry = null)
         {
             _content = content;
+            DeepFry = deepFry;
         }
 
         public static void Play(string name)

@@ -13,6 +13,8 @@ namespace TeamUno.Mario.World
     internal class Level
     {
         private LevelDefinition _definition;
+        private TrollLevelBehavior _trollBehavior;
+        private ShellGate _shellGate;
         // lists for the blocks, items, enemies, and projectiles in the level
         private readonly List<IBlock> _blocks = new List<IBlock>();
         private readonly List<IItem> _items = new List<IItem>();
@@ -108,7 +110,7 @@ namespace TeamUno.Mario.World
 
         private void UpdateEnemies(GameTime gameTime)
         {
-            IsBowserDefeated = LevelEnemyManager.Update(
+            LevelEnemyManager.Update(
                 gameTime,
                 Definition,
                 ListenerPosition,
@@ -116,7 +118,22 @@ namespace TeamUno.Mario.World
                 _readOnlyBlocks,
                 _enemies,
                 _projectiles,
-                HasBowser);
+                AddEnemy);
+
+            if (!HasBowser)
+            {
+                return;
+            }
+
+            IsBowserDefeated = true;
+            foreach (IEnemy enemy in _enemies)
+            {
+                if (enemy is Bowser && !enemy.IsDead)
+                {
+                    IsBowserDefeated = false;
+                    break;
+                }
+            }
         }
 
         private void UpdateBlocks(GameTime gameTime)
@@ -150,7 +167,46 @@ namespace TeamUno.Mario.World
                 Definition,
                 _projectiles,
                 _readOnlyBlocks,
-                _enemies);
+                AddEnemy);
+        }
+
+        public void ApplyTrollMovement(MarioPlayer player, float elapsedSeconds, bool deepFryActive)
+        {
+            _trollBehavior.ApplyMovement(player, elapsedSeconds, deepFryActive);
+        }
+
+        public void UpdateTrollObjects(MarioPlayer player, float elapsedSeconds)
+        {
+            _trollBehavior.UpdateObjects(player, elapsedSeconds);
+            _shellGate.Update(player);
+        }
+
+        public void AddEnemy(IEnemy enemy)
+        {
+            ArgumentNullException.ThrowIfNull(enemy);
+            if (enemy is Enemy enemyInstance)
+            {
+                enemyInstance.SetWorldBlocks(_readOnlyBlocks);
+            }
+            _enemies.Add(enemy);
+            if (enemy is Bowser bowser)
+            {
+                bowser.AbsorbsFireballs = Definition.Trolls.Enabled && HasCastleAxe();
+                HasBowser = true;
+                IsBowserDefeated = false;
+            }
+        }
+
+        private bool HasCastleAxe()
+        {
+            foreach (IBlock block in _blocks)
+            {
+                if (block.Type == BlockType.Axe && !block.IsDeleted)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         public void AddProjectile(IProjectile projectile)
@@ -261,7 +317,9 @@ namespace TeamUno.Mario.World
 
         private void LoadDefinition()
         {
-            HasBowser = LevelLoader.Load(
+            HasBowser = false;
+            IsBowserDefeated = false;
+            LevelLoader.Load(
                 Definition,
                 _blocks,
                 _items,
@@ -269,8 +327,9 @@ namespace TeamUno.Mario.World
                 _projectiles,
                 _pulleyPlatforms,
                 _pulleyRopes,
-                _readOnlyBlocks);
-            IsBowserDefeated = false;
+                AddEnemy);
+            _trollBehavior = new TrollLevelBehavior(this);
+            _shellGate = new ShellGate(this);
         }
 
         internal void ClearEnemies()

@@ -88,7 +88,10 @@ namespace TeamUno.Mario.Input
                     _player.Move(movement);
                 }
 
-                _player.SetCrouching(connected && state.IsButtonDown(Buttons.B));
+                if (connected && state.IsButtonDown(Buttons.B))
+                {
+                    _player.SetCrouching(true);
+                }
 
                 float verticalStick = connected ? -state.ThumbSticks.Left.Y : 0f;
                 if (System.Math.Abs(verticalStick) > StickDeadZone)

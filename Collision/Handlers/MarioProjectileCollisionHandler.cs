@@ -59,10 +59,17 @@ namespace TeamUno.Mario.Collision.Handlers
         private static void HandleShellCollision(MarioPlayer player, KoopaShell shell, CollisionInfo info)
         {
             Rectangle shellBounds = shell.Bounds;
-            bool isStomping = info.Side == CollisionSide.Bottom
-                && player.Velocity.Y > 0f
+            bool crossedShell = info.Side == CollisionSide.Bottom
                 && info.FirstPreviousBounds.Bottom <= shellBounds.Top
                 && player.Bounds.Bottom >= shellBounds.Top;
+            if (player.IsGravityReversed)
+            {
+                crossedShell = info.Side == CollisionSide.Top
+                    && info.FirstPreviousBounds.Top >= shellBounds.Bottom
+                    && player.Bounds.Top <= shellBounds.Bottom;
+            }
+
+            bool isStomping = player.Velocity.Y * player.GravityDirection > 0f && crossedShell;
 
             if (isStomping)
             {
@@ -123,8 +130,13 @@ namespace TeamUno.Mario.Collision.Handlers
         {
             Vector2 position = player.Position;
             position.Y = shellBounds.Top - player.Bounds.Height;
+            if (player.IsGravityReversed)
+            {
+                position.Y = shellBounds.Bottom;
+            }
+
             Vector2 velocity = player.Velocity;
-            velocity.Y = -350f;
+            velocity.Y = -350f * player.GravityDirection;
             player.ApplyMotion(position, velocity, isGrounded: false);
         }
     }

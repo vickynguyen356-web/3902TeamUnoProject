@@ -13,6 +13,8 @@ namespace TeamUno.Mario.World
         public Color BackgroundColor { get; }
         public string LevelType { get; }
         public string MusicTrack { get; }
+        public string DestinationArea { get; }
+        public string DestinationSpawn { get; }
 
         public VineSpawnDefinition(
             Vector2 position,
@@ -23,7 +25,9 @@ namespace TeamUno.Mario.World
             int cameraMaxX,
             Color backgroundColor,
             string levelType,
-            string musicTrack)
+            string musicTrack,
+            string destinationArea = null,
+            string destinationSpawn = "start")
         {
             Position = position;
             DestinationPosition = destinationPosition;
@@ -34,6 +38,8 @@ namespace TeamUno.Mario.World
             BackgroundColor = backgroundColor;
             LevelType = levelType;
             MusicTrack = musicTrack;
+            DestinationArea = destinationArea;
+            DestinationSpawn = destinationSpawn;
         }
     }
 }

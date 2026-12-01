@@ -187,7 +187,8 @@ namespace TeamUno.Mario.World
                         BlockType.FlagPole,
                         TileSize,
                         height * TileSize,
-                        isUnderground: isUnderground));
+                        isUnderground: isUnderground,
+                        tileId: grid[row][column]));
                 }
 
                 for (int row = 0; row < grid.Length; row++)
@@ -213,10 +214,8 @@ namespace TeamUno.Mario.World
             foreach (BlockSpawnDefinition block in blocks)
             {
                 if (block.IsUnderground != isUnderground
-                    || block.Type == BlockType.Invisible
                     || block.Type == BlockType.Tile
-                    || block.Type == BlockType.Pipe
-                    || block.Type == BlockType.FlagPole)
+                    || block.Type == BlockType.Pipe)
                 {
                     continue;
                 }

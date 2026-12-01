@@ -13,10 +13,6 @@ namespace TeamUno.Mario.World
 {
     internal class GameSession : IGameActions
     {
-        public const float DeepFryStageOneStartSeconds = 20f;
-        public const float DeepFryStageTwoStartSeconds = 60f;
-        public const float DeepFryStageThreeStartSeconds = 120f;
-
         private const float DeathDelaySeconds = 4f;
         private const float LevelTimerDurationSeconds = 300f;
         private const string StarTheme = "Audio/SoundEffects/invincibilityTheme";
@@ -36,14 +32,13 @@ namespace TeamUno.Mario.World
         private Color _backgroundColor;
         private bool _isUnderwater;
         private float _timeRemaining = LevelTimerDurationSeconds;
-        private float _runElapsedSeconds;
         private float _levelElapsedSeconds;
 
         public float RunElapsedSeconds
         {
             get
             {
-                return _runElapsedSeconds;
+                return DeepFry.ElapsedSeconds;
             }
         }
 
@@ -52,6 +47,16 @@ namespace TeamUno.Mario.World
             get
             {
                 return _levelElapsedSeconds;
+            }
+        }
+
+        public DeepFryTimer DeepFry { get; }
+
+        public int DeepFryStage
+        {
+            get
+            {
+                return DeepFry.Stage;
             }
         }
 
@@ -126,13 +131,15 @@ namespace TeamUno.Mario.World
             Level level,
             Camera camera,
             IReadOnlyDictionary<string, LevelDefinition> areas,
-            MusicPlayer music)
+            MusicPlayer music,
+            DeepFryTimer deepFry)
         {
             ArgumentNullException.ThrowIfNull(player);
             ArgumentNullException.ThrowIfNull(level);
             ArgumentNullException.ThrowIfNull(camera);
             ArgumentNullException.ThrowIfNull(areas);
             ArgumentNullException.ThrowIfNull(music);
+            ArgumentNullException.ThrowIfNull(deepFry);
 
             _player = player;
             _level = level;
@@ -143,6 +150,7 @@ namespace TeamUno.Mario.World
             _startingAreaId = level.Definition.LevelStartAreaId;
             _collisionSystem = CollisionSystem.CreateDefault(Progress);
             _music = music;
+            DeepFry = deepFry;
             Camera.Follow(Player.Bounds);
         }
 
@@ -185,7 +193,7 @@ namespace TeamUno.Mario.World
 
         private void UpdateGameplay(GameTime gameTime, float elapsedSeconds, bool isJumpHeld)
         {
-            _runElapsedSeconds += elapsedSeconds;
+            DeepFry.Update(elapsedSeconds);
             _levelElapsedSeconds += elapsedSeconds;
             _timeRemaining = Math.Max(0f, _timeRemaining - elapsedSeconds);
             if (_timeRemaining <= 0f)
@@ -200,6 +208,7 @@ namespace TeamUno.Mario.World
                 return;
             }
 
+            Level.ApplyTrollMovement(Player, elapsedSeconds, DeepFryStage > 0);
             Rectangle previousPlayerBounds = Player.Bounds;
             Player.UpdateState(elapsedSeconds);
             Player.UpdateVelocity(elapsedSeconds, isJumpHeld);
@@ -227,6 +236,7 @@ namespace TeamUno.Mario.World
             Level.ListenerPosition = new Vector2(_player.Bounds.Center.X, _player.Bounds.Center.Y);
             Level.ListenerBounds = _player.Bounds;
             Level.Update(gameTime);
+            Level.UpdateTrollObjects(Player, elapsedSeconds);
             bool bowserDefeatedThisFrame = !bowserWasDefeated && Level.IsBowserDefeated;
             Level.CarryPlayerWithMovingPlatforms(Player, previousPlayerBounds);
             _collisionSystem.Update(this, previousPlayerBounds, isJumpHeld);
@@ -241,6 +251,18 @@ namespace TeamUno.Mario.World
             VineSpawnDefinition climbedVine = Level.GetVineTravelRequest();
             if (climbedVine != null)
             {
+                if (climbedVine.DestinationArea != null)
+                {
+                    LevelDefinition destination = _areas[climbedVine.DestinationArea];
+                    if (!string.Equals(Level.Definition.LevelStartAreaId,
+                        destination.LevelStartAreaId, StringComparison.OrdinalIgnoreCase))
+                    {
+                        _timeRemaining = LevelTimerDurationSeconds;
+                    }
+                    LoadArea(climbedVine.DestinationArea, climbedVine.DestinationSpawn);
+                    return;
+                }
+
                 Vector2 exitPosition = new Vector2(
                     climbedVine.DestinationPosition.X + 48f,
                     climbedVine.DestinationPosition.Y - Player.Bounds.Height);
@@ -255,7 +277,8 @@ namespace TeamUno.Mario.World
 
             Level.RemoveDeletedBlocks();
             IBlock pipe = Level.GetPipeTravelRequest();
-            if (Player.Bounds.Top >= Level.Definition.Height)
+            if (Player.Bounds.Top >= Level.Definition.Height
+                || (Player.IsGravityReversed && Player.Bounds.Bottom <= 0))
             {
                 Player.DieFromFall();
             }
@@ -272,6 +295,7 @@ namespace TeamUno.Mario.World
                 BeginBowserRescue();
             }
             else if (touchedFlagpole.HasValue
+                && !Level.Definition.Trolls.FlagSuction
                 && !Player.IsChangingForm
                 && (!Level.HasBowser || Level.IsBowserDefeated))
             {
@@ -291,6 +315,7 @@ namespace TeamUno.Mario.World
         private void BeginPipeTransition(IBlock pipe)
         {
             _pipeTransition = new PipeTransition(pipe);
+            Player.SetMovementEffects(1f, false);
             Player.ClearControls();
             State = GameSessionState.PipeTransition;
             SoundPlayer.Play("Audio/SoundEffects/pipepowerdown");
@@ -370,7 +395,7 @@ namespace TeamUno.Mario.World
                 return;
             }
 
-            if (Progress.Lives == 0)
+            if (!Progress.InfiniteLives && Progress.Lives == 0)
             {
                 State = GameSessionState.GameOver;
                 SoundPlayer.Play("Audio/SoundEffects/gameover");
@@ -378,7 +403,6 @@ namespace TeamUno.Mario.World
             }
 
             _timeRemaining = LevelTimerDurationSeconds;
-            _runElapsedSeconds = 0f;
             _levelElapsedSeconds = 0f;
             Player.Respawn();
             LoadArea(Level.Definition.LevelStartAreaId);
@@ -390,6 +414,7 @@ namespace TeamUno.Mario.World
             _isStarThemePlaying = false;
             SoundPlayer.Play("Audio/SoundEffects/flagpole");
             State = GameSessionState.FinishingLevel;
+            Player.SetMovementEffects(1f, false);
             _levelFinish.BeginFlagSlide(Player, flagpoleBounds);
             Level.BeginFlagpoleSequence();
             Player.ClearControls();
@@ -403,7 +428,14 @@ namespace TeamUno.Mario.World
                 string nextAreaId = Level.Definition.NextAreaId;
                 if (nextAreaId == null)
                 {
-                    State = GameSessionState.Won;
+                    if (Level.Definition.Trolls.Enabled && DeepFryStage == 0)
+                    {
+                        LoadArea(_startingAreaId);
+                    }
+                    else
+                    {
+                        State = GameSessionState.Won;
+                    }
                 }
                 else
                 {
@@ -436,6 +468,7 @@ namespace TeamUno.Mario.World
                 return;
             }
 
+            DeepFry.Reset();
             Reset(_startingAreaId);
         }
 
@@ -473,6 +506,7 @@ namespace TeamUno.Mario.World
             string areaId = Level.Definition.Id;
             if (State == GameSessionState.GameOver || State == GameSessionState.Won)
             {
+                DeepFry.Reset();
                 areaId = _startingAreaId;
             }
             Reset(areaId);
@@ -485,7 +519,6 @@ namespace TeamUno.Mario.World
             ShouldExit = false;
             Progress.Reset();
             _timeRemaining = LevelTimerDurationSeconds;
-            _runElapsedSeconds = 0f;
             _levelElapsedSeconds = 0f;
             if (State == GameSessionState.GameOver || State == GameSessionState.Won)
             {
@@ -516,14 +549,13 @@ namespace TeamUno.Mario.World
         {
             LevelDefinition definition = _areas[areaId];
             Vector2 spawn = spawnPosition ?? definition.GetSpawnPoint(spawnId);
-            if (Progress.Lives == 0)
+            if (!Progress.InfiniteLives && Progress.Lives == 0)
             {
                 Progress.Reset();
             }
 
             if (Player.IsDead)
             {
-                _runElapsedSeconds = 0f;
                 _levelElapsedSeconds = 0f;
                 Player.Respawn();
             }

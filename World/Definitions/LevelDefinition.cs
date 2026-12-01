@@ -10,6 +10,9 @@ namespace TeamUno.Mario.World
 {
     internal class LevelDefinition
     {
+        public TrollSettings Trolls { get; }
+        public bool IsSecretEnding { get; }
+
         private readonly int _width;
         private readonly int _height;
         private readonly string _id;
@@ -231,7 +234,9 @@ namespace TeamUno.Mario.World
             IReadOnlyList<LevelTile> backgroundTiles = null,
             IReadOnlyList<LevelTile> foregroundTiles = null,
             IReadOnlyList<LevelTile> aboveForegroundTiles = null,
-            Vector2 cameraStart = default(Vector2))
+            Vector2 cameraStart = default(Vector2),
+            TrollSettings trolls = null,
+            bool isSecretEnding = false)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(id);
             ArgumentNullException.ThrowIfNull(spawnPoints);
@@ -242,6 +247,8 @@ namespace TeamUno.Mario.World
             ArgumentNullException.ThrowIfNull(enemies);
 
             _width = width;
+            Trolls = trolls ?? new TrollSettings();
+            IsSecretEnding = isSecretEnding;
             _height = height;
             _id = id;
             _cameraStart = cameraStart;

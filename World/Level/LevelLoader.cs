@@ -13,7 +13,7 @@ namespace TeamUno.Mario.World
     {
         private const int TileSize = 48;
 
-        public static bool Load(
+        public static void Load(
             LevelDefinition definition,
             List<IBlock> blocks,
             List<IItem> items,
@@ -21,7 +21,7 @@ namespace TeamUno.Mario.World
             List<IProjectile> projectiles,
             List<PulleyPlatformPair> pulleyPlatforms,
             List<Rectangle> pulleyRopes,
-            IReadOnlyList<IBlock> readOnlyBlocks)
+            Action<IEnemy> addEnemy)
         {
             ArgumentNullException.ThrowIfNull(definition);
 
@@ -34,10 +34,9 @@ namespace TeamUno.Mario.World
 
             LoadBlocks(definition, blocks, pulleyPlatforms);
             LoadItems(definition, items);
-            bool hasBowser = LoadEnemies(definition, enemies, readOnlyBlocks);
-            LoadFireBars(definition, enemies);
+            LoadEnemies(definition, addEnemy);
+            LoadFireBars(definition, addEnemy);
             PulleyPlatformSystem.UpdateRopes(pulleyPlatforms, pulleyRopes);
-            return hasBowser;
         }
 
         private static void LoadBlocks(
@@ -125,12 +124,10 @@ namespace TeamUno.Mario.World
             }
         }
 
-        private static bool LoadEnemies(
+        private static void LoadEnemies(
             LevelDefinition definition,
-            List<IEnemy> enemies,
-            IReadOnlyList<IBlock> readOnlyBlocks)
+            Action<IEnemy> addEnemy)
         {
-            bool hasBowser = false;
             foreach (EnemySpawnDefinition enemy in definition.Enemies)
             {
                 IEnemy newEnemy;
@@ -153,25 +150,13 @@ namespace TeamUno.Mario.World
                         enemy.SourceTileId);
                 }
 
-                if (newEnemy is Enemy walkingEnemy)
-                {
-                    walkingEnemy.SetWorldBlocks(readOnlyBlocks);
-                }
-
-                if (newEnemy is Bowser)
-                {
-                    hasBowser = true;
-                }
-
-                enemies.Add(newEnemy);
+                addEnemy(newEnemy);
             }
-
-            return hasBowser;
         }
 
         private static void LoadFireBars(
             LevelDefinition definition,
-            List<IEnemy> enemies)
+            Action<IEnemy> addEnemy)
         {
             foreach (FireBarSpawnDefinition fireBar in definition.FireBars)
             {
@@ -179,7 +164,7 @@ namespace TeamUno.Mario.World
                     segmentIndex < fireBar.Length;
                     segmentIndex++)
                 {
-                    enemies.Add(EnemyFactory.CreateFireBarSegment(
+                    addEnemy(EnemyFactory.CreateFireBarSegment(
                         fireBar.Position,
                         segmentIndex,
                         fireBar.StartingAngle,

@@ -9,6 +9,7 @@ namespace TeamUno.Mario.World
         public int Score { get; private set; }
         public int Coins { get; private set; }
         public int Lives { get; private set; } = 3;
+        public bool InfiniteLives { get; set; } = true;
 
         public void AddCoin()
         {
@@ -29,12 +30,15 @@ namespace TeamUno.Mario.World
 
         public void AddLife()
         {
-            Lives = Lives + 1;
+            if (!InfiniteLives)
+            {
+                Lives = Lives + 1;
+            }
         }
 
         public void LoseLife()
         {
-            if (Lives > 0)
+            if (!InfiniteLives && Lives > 0)
             {
                 Lives = Lives - 1;
             }

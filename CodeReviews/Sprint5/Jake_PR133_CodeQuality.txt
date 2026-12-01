@@ -1,0 +1,21 @@
+CODE QUALITY REVIEW
+
+Author of code review: Jake Hanna
+Date of code review: 11/30/2026
+Sprint number: 5
+File reviewed: Entities/Enemies/TimedProjectileAttack.cs
+Author of file: Adithi
+
+Comments:
+Moving the attack timer here removes repeated logic from Bowser and
+HammerBro. The enemies still decide what projectile to create, while
+this class handles when to release it and when the attack ends.
+_hasReleased also prevents firing again on every update.
+
+
+Hypothetical change:
+A new enemy with a short windup before firing could reuse this class
+with different timing and its own projectile method. An enemy firing
+several shots during one attack would need more work because this
+currently supports one release time per attack.
+

@@ -62,9 +62,10 @@ namespace TeamUno.Mario
             ProjectileFactory.Initialize(enemyTexture, itemTexture);
             EnemyFactory.Initialize(enemyTexture, tileSheetTexture, enemyIdTexture);
             ItemFactory.Initialize(itemTexture);
-            SoundPlayer.Initialize(Content);
+            DeepFryTimer deepFry = new DeepFryTimer();
+            SoundPlayer.Initialize(Content, deepFry);
 
-            LevelDefinition firstArea = _areas["World1-1"];
+            LevelDefinition firstArea = _areas["World5-1"];
             Vector2 spawn = firstArea.GetSpawnPoint("start");
             MarioPlayer player = new MarioPlayer(
                 MarioSpriteFactory.Create(marioTexture),
@@ -77,9 +78,9 @@ namespace TeamUno.Mario
                 GraphicsDevice.Viewport.Height,
                 level.Definition.Width,
                 level.Definition.Height);
-            MusicPlayer music = new MusicPlayer(Content);
+            MusicPlayer music = new MusicPlayer(Content, deepFry);
             // the session updates and resets the level, including its items
-            _gameSession = new GameSession(player, level, camera, _areas, music);
+            _gameSession = new GameSession(player, level, camera, _areas, music, deepFry);
 
             KeyBindings bindings = new KeyBindings();
             _controller = new KeyboardController(player, _gameSession, bindings);

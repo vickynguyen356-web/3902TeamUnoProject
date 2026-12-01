@@ -8,8 +8,8 @@ namespace TeamUno.Mario.Entities.Enemies
 {
     internal class Lakitu : Enemy
     {
-        private const float MovementSpeed = 360f;
-        private const float SideDistance = 288f;
+        private const float MovementSpeed = 120f;
+        private const float SideDistance = 96f;
         private const float ThrowIntervalSeconds = 3f;
         private const float CloudDurationSeconds = 0.75f;
         private const float CameraRange = 960f;
@@ -23,6 +23,7 @@ namespace TeamUno.Mario.Entities.Enemies
         private readonly float _startingY;
         private float _sideChangeElapsed;
         private float _throwElapsed;
+        private float _throwIntervalSeconds = ThrowIntervalSeconds;
         private float _cloudElapsed;
         private bool _isInCloud;
         private bool _isRetreating;
@@ -50,6 +51,14 @@ namespace TeamUno.Mario.Entities.Enemies
             get { return LakituHeight; }
         }
 
+        public override bool CollidesWithBlocks
+        {
+            get
+            {
+                return false;
+            }
+        }
+
         public Lakitu(ISprite sprite, Vector2 position)
             : base(sprite, position)
         {
@@ -57,6 +66,12 @@ namespace TeamUno.Mario.Entities.Enemies
             _lakituAnimation = LakituSpriteFactory.CreateLakituAnimation();
             _cloudAnimation = LakituSpriteFactory.CreateCloudAnimation();
             Sprite.Update(new GameTime(), _lakituAnimation);
+        }
+
+        public void SetThrowInterval(float seconds)
+        {
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(seconds);
+            _throwIntervalSeconds = seconds;
         }
 
         public override void Update(GameTime gameTime)
@@ -143,7 +158,11 @@ namespace TeamUno.Mario.Entities.Enemies
                 _cloudElapsed += elapsedSeconds;
                 if (_cloudElapsed >= CloudDurationSeconds)
                 {
-                    float direction = StateMachine.FacingDirection == FacingDirection.Right ? 1f : -1f;
+                    float direction = -1f;
+                    if (listener.X >= Bounds.Center.X)
+                    {
+                        direction = 1f;
+                    }
                     QueueEnemySpawn(EnemyFactory.CreateSpiny(
                         Position,
                         direction * Spiny.ThrowSpeed));
@@ -159,7 +178,7 @@ namespace TeamUno.Mario.Entities.Enemies
             }
 
             _throwElapsed += elapsedSeconds;
-            if (_throwElapsed >= ThrowIntervalSeconds)
+            if (_throwElapsed >= _throwIntervalSeconds)
             {
                 _throwElapsed = 0f;
                 _cloudElapsed = 0f;

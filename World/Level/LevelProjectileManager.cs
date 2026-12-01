@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using TeamUno.Mario.Entities.Projectiles;
@@ -12,7 +13,7 @@ namespace TeamUno.Mario.World
             LevelDefinition definition,
             IList<IProjectile> projectiles,
             IReadOnlyList<IBlock> blocks,
-            IList<IEnemy> enemies)
+            Action<IEnemy> addEnemy)
         {
             for (int index = projectiles.Count - 1; index >= 0; index--)
             {
@@ -33,8 +34,7 @@ namespace TeamUno.Mario.World
                     LevelEnemyManager.TryReviveShell(
                         shell,
                         blocks,
-                        blocks,
-                        enemies);
+                        addEnemy);
                 }
 
                 if (projectile.IsDead)
