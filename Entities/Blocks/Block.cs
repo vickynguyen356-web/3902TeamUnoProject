@@ -8,26 +8,6 @@ using TeamUno.Mario.World;
 
 namespace TeamUno.Mario.Entities.Blocks
 {
-    internal enum BlockType
-    {
-        Brick,
-        Question,
-        Used,
-        Ground,
-        Pipe,
-        Solid,
-        Invisible,
-        FlagPole,
-        Flag,
-        Empty,
-        Platform,
-        Vine,
-        Tile,
-        Spring,
-        Axe,
-        Bridge
-    }
-
     internal class Block : IBlock
     {
         private const int DefaultWidth = 48;
@@ -36,18 +16,9 @@ namespace TeamUno.Mario.Entities.Blocks
         private const float BreakAnimationDurationSeconds = 0.55f;
         private const float DebrisGravity = 720f;
         private const float FlagMovementSpeed = 180f;
-        private const int FlagpoleBaseSize = 48;
-        private static readonly Rectangle FlagpoleSource = new Rectangle(0, 600, 16, 176);
-        private static readonly Rectangle FlagpoleBaseSource = new Rectangle(16, 600, 16, 16);
-        private static readonly Rectangle PipeTopSource = new Rectangle(112, 624, 32, 31);
-        private static readonly Rectangle PipeBodySource = new Rectangle(112, 656, 32, 32);
-        private static readonly Rectangle HorizontalPipeBodySource = new Rectangle(192, 656, 33, 32);
-        private static readonly Rectangle HorizontalPipeEndSource = new Rectangle(224, 624, 32, 64);
-        private static readonly Rectangle AttachedPipeTopSource = new Rectangle(224, 624, 32, 32);
-        private static readonly Rectangle AttachedPipeBodySource = new Rectangle(224, 656, 32, 32);
-
+        private readonly BlockRenderer _renderer;
         private BlockSprite _sprite;
-        private BlockType _type;
+        private IBlockType _type;
         private bool _isDeleted;
         private bool _isBreaking;
         private float _breakAnimationElapsed;
@@ -94,9 +65,8 @@ namespace TeamUno.Mario.Entities.Blocks
         private readonly bool _isUnderground;
         private readonly bool _isUnderwater;
         private readonly bool _isTopBrick;
-        private readonly bool _isHorizontalPipeAttachment;
 
-        public BlockType Type
+        public IBlockType Type
         {
             get
             {
@@ -301,7 +271,7 @@ namespace TeamUno.Mario.Entities.Blocks
 
         public Block(
             Vector2 position,
-            BlockType type,
+            IBlockType type,
             int width = DefaultWidth,
             int height = DefaultHeight,
             ItemType? contents = null,
@@ -365,8 +335,15 @@ namespace TeamUno.Mario.Entities.Blocks
             _isUnderground = isUnderground;
             _isUnderwater = isUnderwater;
             _isTopBrick = isTopBrick;
-            _isHorizontalPipeAttachment = isHorizontalPipeAttachment;
-            _sprite = BlockSpriteFactory.Create(type, isUnderground, isTopBrick, isUnderwater);
+            _renderer = new BlockRenderer(
+                isUnderground,
+                isUnderwater,
+                isTopBrick,
+                isHorizontalPipeAttachment,
+                isPlatformLevel,
+                tileId,
+                usedTileId);
+            _sprite = type.CreateSprite(isUnderground, isTopBrick, isUnderwater);
         }
 
         public void Update(GameTime gameTime)
@@ -616,58 +593,27 @@ namespace TeamUno.Mario.Entities.Blocks
             return item;
         }
 
-        private ItemType? ResolveItemContents(bool isSmall)
-        {
-            if (_contents == ItemType.FireFlowerMushroom)
-            {
-                return isSmall ? ItemType.Mushroom : ItemType.FireFlower;
-            }
-
-            return _contents;
-        }
-
         public void HitFromBelow(bool canBreak, bool isSmall = false)
         {
-            if (Type == BlockType.Question || Type == BlockType.Invisible)
+            BlockHitResult hit = Type.HitFromBelow(_contents, canBreak, isSmall);
+            if (hit.SoundEffect != null)
             {
-                if (_contents == ItemType.BlockCoin)
-                {
-                    SoundPlayer.Play("Audio/SoundEffects/coin");
-                }
-                else if (_contents.HasValue)
-                {
-                    SoundPlayer.Play("Audio/SoundEffects/item");
-                }
-                else
-                {
-                    SoundPlayer.Play("Audio/SoundEffects/bump");
-                }
+                SoundPlayer.Play(hit.SoundEffect);
+            }
 
-                Type = BlockType.Used;
-                _sprite = BlockSpriteFactory.Create(
-                    Type,
-                    isUnderground: _isUnderground,
-                    isTopBrick: _isTopBrick,
-                    isUnderwater: _isUnderwater);
-                _pendingItem = ResolveItemContents(isSmall);
-            }
-            else if (Type == BlockType.Brick && _contents.HasValue)
+            if (hit.NextType != null)
             {
-                SoundPlayer.Play(_contents == ItemType.BlockCoin
-                    ? "Audio/SoundEffects/coin"
-                    : "Audio/SoundEffects/item");
-                Type = BlockType.Used;
-                _sprite = BlockSpriteFactory.Create(
-                    Type,
-                    isUnderground: _isUnderground,
-                    isTopBrick: _isTopBrick,
-                    isUnderwater: _isUnderwater);
-                _pendingItem = ResolveItemContents(isSmall);
+                Type = hit.NextType;
+                _sprite = Type.CreateSprite(_isUnderground, _isTopBrick, _isUnderwater);
             }
-            else if (Type == BlockType.Brick && canBreak)
+
+            if (hit.NextType != null || hit.BreakBlock)
             {
-                SoundPlayer.Play("Audio/SoundEffects/brick");
-                _pendingItem = _contents;
+                _pendingItem = hit.PendingItem;
+            }
+
+            if (hit.BreakBlock)
+            {
                 _isDeleted = true;
                 _isBreaking = true;
                 int fragmentWidth = Width / 2;
@@ -681,350 +627,21 @@ namespace TeamUno.Mario.Entities.Blocks
                         Position.Y + row * fragmentHeight);
                 }
             }
-            else if (Type == BlockType.Brick || Type == BlockType.Used || Type == BlockType.Solid)
-            {
-                // small Mario on a brick or empty/solid block
-                SoundPlayer.Play("Audio/SoundEffects/bump");
-            }
         }
 
         public void Draw(SpriteBatch spriteBatch, Texture2D blockTexture, Texture2D tileSheetTexture = null)
         {
-            if (blockTexture == null)
-            {
-                return;
-            }
-
-            if (_isBreaking)
-            {
-                DrawBrickDebris(spriteBatch, blockTexture, tileSheetTexture);
-                return;
-            }
-
-            if (Type == BlockType.Vine)
-            {
-                DrawVine(spriteBatch, tileSheetTexture ?? blockTexture);
-                return;
-            }
-
-            if (Type == BlockType.Tile)
-            {
-                return;
-            }
-
-            if (Type == BlockType.FlagPole)
-            {
-                return;
-            }
-
-            if (Type == BlockType.Flag || Type == BlockType.Pipe)
-            {
-                return;
-            }
-
-            if (Type == BlockType.Platform)
-            {
-                if (!TryDrawReferencePlatform(spriteBatch, tileSheetTexture))
-                {
-                    DrawPlatform(spriteBatch, blockTexture);
-                }
-
-                return;
-            }
-
-            if (Type == BlockType.Spring)
-            {
-                DrawSpring(spriteBatch, tileSheetTexture);
-                return;
-            }
-
-            if (TryDrawReferenceTile(spriteBatch, tileSheetTexture))
-            {
-                return;
-            }
-
-            if (Type == BlockType.FlagPole)
-            {
-                // keep the base one tile tall instead of stretching it with the pole
-                Rectangle pole = new Rectangle(Bounds.X, Bounds.Y, Width, Math.Max(0, Height - FlagpoleBaseSize));
-                Rectangle poleBase = new Rectangle(
-                    Bounds.Center.X - FlagpoleBaseSize / 2, Bounds.Bottom - FlagpoleBaseSize, FlagpoleBaseSize, FlagpoleBaseSize);
-                spriteBatch.Draw(blockTexture, pole, FlagpoleSource, Color.White);
-                spriteBatch.Draw(blockTexture, poleBase, FlagpoleBaseSource, Color.White);
-                return;
-            }
-
-            Rectangle sourceRectangle = _sprite.GetSourceRectangle();
-            if (sourceRectangle == Rectangle.Empty)
-            {
-                return;
-            }
-
-            spriteBatch.Draw(blockTexture, Bounds, sourceRectangle, Color.White);
-        }
-
-        private void DrawSpring(SpriteBatch spriteBatch, Texture2D tileSheetTexture)
-        {
-            if (tileSheetTexture == null || !_tileId.HasValue)
-            {
-                return;
-            }
-
-            const int SourceTileColumns = 48;
-            for (int row = 0; row < 2; row++)
-            {
-                for (int column = 0; column < 3; column++)
-                {
-                    int tileId = _tileId.Value + row * SourceTileColumns + column;
-                    Rectangle destination = new Rectangle(
-                        Bounds.Left + column * DefaultWidth,
-                        Bounds.Top + row * DefaultHeight,
-                        DefaultWidth,
-                        DefaultHeight);
-                    spriteBatch.Draw(
-                        tileSheetTexture,
-                        destination,
-                        LevelTile.GetSourceRectangle(tileId),
-                        Color.White);
-                }
-            }
-        }
-
-        private void DrawVerticalPipe(SpriteBatch spriteBatch, Texture2D blockTexture)
-        {
-            const int SourceSegmentHeight = DefaultHeight * 2;
-            int destinationY = Bounds.Top;
-            bool isTopSegment = true;
-            while (destinationY < Bounds.Bottom)
-            {
-                int sliceHeight = Math.Min(SourceSegmentHeight, Bounds.Bottom - destinationY);
-                Rectangle source;
-                if (isTopSegment)
-                {
-                    source = _isHorizontalPipeAttachment ? AttachedPipeTopSource : PipeTopSource;
-                }
-                else
-                {
-                    source = _isHorizontalPipeAttachment ? AttachedPipeBodySource : PipeBodySource;
-                    if (sliceHeight < SourceSegmentHeight)
-                    {
-                        source.Height = source.Height * sliceHeight / SourceSegmentHeight;
-                    }
-                }
-
-                source = BlockSpriteFactory.GetThemedSource(source, _isUnderground, _isUnderwater);
-                spriteBatch.Draw(
-                    blockTexture,
-                    new Rectangle(Bounds.Left, destinationY, Width, sliceHeight),
-                    source,
-                    Color.White);
-                destinationY += sliceHeight;
-                isTopSegment = false;
-            }
-        }
-
-        private void DrawHorizontalPipe(SpriteBatch spriteBatch, Texture2D blockTexture)
-        {
-            int attachedWidth = Width > DefaultWidth * 2
-                ? DefaultWidth * 2
-                : Math.Min(DefaultWidth, Width);
-            Rectangle bodyDestination = new Rectangle(Bounds.Left, Bounds.Top, attachedWidth, Height);
-            spriteBatch.Draw(
+            _renderer.Draw(
+                spriteBatch,
                 blockTexture,
-                bodyDestination,
-                BlockSpriteFactory.GetThemedSource(
-                    HorizontalPipeBodySource, _isUnderground, _isUnderwater),
-                Color.White);
-
-            if (Width <= DefaultWidth * 2)
-            {
-                int endWidth = Width - attachedWidth;
-                if (endWidth <= 0)
-                {
-                    return;
-                }
-
-                spriteBatch.Draw(
-                    blockTexture,
-                    new Rectangle(Bounds.Right - endWidth, Bounds.Top, endWidth, Height),
-                    BlockSpriteFactory.GetThemedSource(
-                        HorizontalPipeEndSource, _isUnderground, _isUnderwater),
-                    Color.White);
-            }
-        }
-
-        private void DrawPlatform(SpriteBatch spriteBatch, Texture2D blockTexture)
-        {
-            int segmentWidth = Math.Min(DefaultWidth, Width);
-            if (Width <= DefaultWidth)
-            {
-                spriteBatch.Draw(
-                    blockTexture,
-                    Bounds,
-                    BlockSpriteFactory.GetPlatformSource(1, _isUnderground, _isUnderwater),
-                    Color.White);
-                return;
-            }
-
-            int x = Bounds.Left;
-            int remainingWidth = Width;
-            spriteBatch.Draw(
-                blockTexture,
-                new Rectangle(x, Bounds.Top, segmentWidth, Height),
-                BlockSpriteFactory.GetPlatformSource(0, _isUnderground, _isUnderwater),
-                Color.White);
-            x += segmentWidth;
-            remainingWidth -= segmentWidth;
-
-            while (remainingWidth > segmentWidth)
-            {
-                spriteBatch.Draw(
-                    blockTexture,
-                    new Rectangle(x, Bounds.Top, segmentWidth, Height),
-                    BlockSpriteFactory.GetPlatformSource(1, _isUnderground, _isUnderwater),
-                    Color.White);
-                x += segmentWidth;
-                remainingWidth -= segmentWidth;
-            }
-
-            spriteBatch.Draw(
-                blockTexture,
-                new Rectangle(x, Bounds.Top, remainingWidth, Height),
-                BlockSpriteFactory.GetPlatformSource(2, _isUnderground, _isUnderwater),
-                Color.White);
-        }
-
-        private void DrawBrickDebris(
-            SpriteBatch spriteBatch,
-            Texture2D blockTexture,
-            Texture2D tileSheetTexture)
-        {
-            int fragmentWidth = Width / 2;
-            int fragmentHeight = Height / 2;
-            float opacity = 1f - _breakAnimationElapsed / BreakAnimationDurationSeconds;
-            bool useTileSheet = _tileId.HasValue && tileSheetTexture != null;
-            Rectangle brickSource = useTileSheet
-                ? LevelTile.GetSourceRectangle(_tileId.Value)
-                : BlockSpriteFactory.GetBrickSource(_isUnderground, _isTopBrick, _isUnderwater);
-
-            for (int index = 0; index < _debrisPositions.Length; index++)
-            {
-                int column = index % 2;
-                int row = index / 2;
-                Rectangle source = new Rectangle(
-                    brickSource.X + column * 8,
-                    brickSource.Y + row * 8,
-                    8,
-                    8);
-                Rectangle destination = new Rectangle(
-                    (int)_debrisPositions[index].X,
-                    (int)_debrisPositions[index].Y,
-                    fragmentWidth,
-                    fragmentHeight);
-                spriteBatch.Draw(
-                    useTileSheet ? tileSheetTexture : blockTexture,
-                    destination,
-                    source,
-                    Color.White * opacity);
-            }
-        }
-
-        private bool TryDrawReferenceTile(SpriteBatch spriteBatch, Texture2D tileSheetTexture)
-        {
-            if (tileSheetTexture == null || !_tileId.HasValue)
-            {
-                return false;
-            }
-
-            int tileId;
-            if (Type == BlockType.Used && _usedTileId.HasValue)
-            {
-                tileId = _usedTileId.Value;
-            }
-            else if (Type == BlockType.Used && _tileId.HasValue)
-            {
-                int? paletteUsedTileId = BlockTileIds.GetUsedTileId(_tileId.Value);
-                if (!paletteUsedTileId.HasValue)
-                {
-                    return false;
-                }
-
-                tileId = paletteUsedTileId.Value;
-            }
-            else if (Type == BlockType.Question)
-            {
-                tileId = _tileId.Value + _sprite.FrameIndex;
-            }
-            else if (Type == BlockType.Brick)
-            {
-                tileId = _tileId.Value;
-            }
-            else if (Type == BlockType.Axe || Type == BlockType.Bridge)
-            {
-                tileId = _tileId.Value;
-            }
-            else
-            {
-                return false;
-            }
-
-            spriteBatch.Draw(
                 tileSheetTexture,
+                Type,
+                _sprite,
                 Bounds,
-                LevelTile.GetSourceRectangle(tileId),
-                Color.White);
-            return true;
-        }
-
-        private bool TryDrawReferencePlatform(SpriteBatch spriteBatch, Texture2D tileSheetTexture)
-        {
-            if (tileSheetTexture == null || !_tileId.HasValue)
-            {
-                return false;
-            }
-
-            if (_isPlatformLevel)
-            {
-                Rectangle source = LevelTile.GetSourceRectangle(_tileId.Value);
-                source.Width = 16 * 3;
-                spriteBatch.Draw(
-                    tileSheetTexture,
-                    new Rectangle(Bounds.Left, Bounds.Top, Width, DefaultHeight),
-                    source,
-                    Color.White);
-                return true;
-            }
-
-            int segmentCount = (Width + DefaultWidth - 1) / DefaultWidth;
-            for (int segment = 0; segment < segmentCount; segment++)
-            {
-                int destinationX = Bounds.Left + segment * DefaultWidth;
-                int width = Math.Min(DefaultWidth, Bounds.Right - destinationX);
-                Rectangle source = LevelTile.GetSourceRectangle(_tileId.Value + segment);
-                spriteBatch.Draw(
-                    tileSheetTexture,
-                    new Rectangle(destinationX, Bounds.Top, width, Height),
-                    source,
-                    Color.White);
-            }
-
-            return true;
-        }
-
-        private void DrawVine(SpriteBatch spriteBatch, Texture2D vineTexture)
-        {
-            int segmentCount = (_height + DefaultHeight - 1) / DefaultHeight;
-            for (int segment = 0; segment < segmentCount; segment++)
-            {
-                int destinationY = Bounds.Top + segment * DefaultHeight;
-                int height = Math.Min(DefaultHeight, Bounds.Bottom - destinationY);
-                int tileId = segment == 0 ? 100 : 148;
-                spriteBatch.Draw(
-                    vineTexture,
-                    new Rectangle(Bounds.Left, destinationY, Width, height),
-                    LevelTile.GetSourceRectangle(tileId),
-                    Color.White);
-            }
+                Height,
+                _isBreaking,
+                _breakAnimationElapsed,
+                _debrisPositions);
         }
     }
 }

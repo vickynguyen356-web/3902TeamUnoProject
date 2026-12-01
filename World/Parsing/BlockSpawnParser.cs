@@ -88,7 +88,7 @@ namespace TeamUno.Mario.World
                         continue;
                     }
 
-                    BlockType? blockType = GetBlockType(tileId);
+                    IBlockType blockType = GetBlockType(tileId);
                     if ((isUnderground || isUnderwater) && GetReferenceBlockId(tileId) == 384)
                     {
                         blockType = BlockType.Ground;
@@ -98,12 +98,12 @@ namespace TeamUno.Mario.World
                         continue;
                     }
 
-                    bool isTopBrick = blockType.HasValue && blockType.Value == BlockType.Brick
+                    bool isTopBrick = blockType != null && blockType == BlockType.Brick
                         && (row == 0 || !IsBrickTile(grid[row - 1][column]));
                     bool useThemedSprite = (isUnderground || isUnderwater)
-                        && blockType.HasValue
-                        && blockType.Value != BlockType.Invisible
-                        && blockType.Value != BlockType.Platform;
+                        && blockType != null
+                        && blockType != BlockType.Invisible
+                        && blockType != BlockType.Platform;
                     blocks.Add(CreateTileBlock(
                         column,
                         row,
@@ -116,7 +116,7 @@ namespace TeamUno.Mario.World
             }
         }
 
-        private static BlockType? GetBlockType(int tileId)
+        private static IBlockType GetBlockType(int tileId)
         {
             if (tileId == 720)
             {
@@ -146,7 +146,7 @@ namespace TeamUno.Mario.World
         private static BlockSpawnDefinition CreateTileBlock(
             int column,
             int row,
-            BlockType type,
+            IBlockType type,
             bool isTopBrick = false,
             bool isUnderground = false,
             int tileId = -1,

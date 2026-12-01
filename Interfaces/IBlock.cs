@@ -8,7 +8,7 @@ namespace TeamUno.Mario.Interfaces
 {
     internal interface IBlock : ICollidable
     {
-        BlockType Type { get; }
+        IBlockType Type { get; }
         Vector2 Position { get; }
         int Width { get; }
         int Height { get; }

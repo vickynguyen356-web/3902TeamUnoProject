@@ -97,53 +97,6 @@ namespace TeamUno.Mario.Entities.Blocks
             new Rectangle(34, 196, 16, 16)
         };
 
-        public static BlockSprite Create(
-            BlockType type,
-            bool isUnderground = false,
-            bool isTopBrick = false,
-            bool isUnderwater = false)
-        {
-            switch (type)
-            {
-                case BlockType.Brick:
-                    Rectangle brickSource = isTopBrick ? TopBrickSource : BrickBodySource;
-                    return new StaticBlockSprite(
-                        GetThemedSource(brickSource, isUnderground, isUnderwater));
-                case BlockType.Question:
-                    return new QuestionBlockSprite(isUnderground, isUnderwater);
-                case BlockType.Used:
-                    return new StaticBlockSprite(GetThemedSource(
-                        new Rectangle(51, 16, 16, 16), isUnderground, isUnderwater));
-                case BlockType.Solid:
-                    return new StaticBlockSprite(GetThemedSource(
-                        new Rectangle(0, 33, 16, 16), isUnderground, isUnderwater));
-                case BlockType.Invisible:
-                    return new StaticBlockSprite(Rectangle.Empty);
-                case BlockType.FlagPole:
-                    return new StaticBlockSprite(GetThemedSource(
-                        new Rectangle(0, 600, 16, 176), isUnderground, isUnderwater));
-                case BlockType.Flag:
-                    return new StaticBlockSprite(Rectangle.Empty);
-                case BlockType.Ground:
-                    return new StaticBlockSprite(GetThemedSource(
-                        new Rectangle(0, 16, 16, 16), isUnderground));
-                case BlockType.Pipe:
-                    return new StaticBlockSprite(Rectangle.Empty);
-                case BlockType.Platform:
-                    return new StaticBlockSprite(GetThemedSource(
-                        PlatformSources[1], isUnderground, isUnderwater));
-                case BlockType.Empty:
-                case BlockType.Vine:
-                case BlockType.Tile:
-                case BlockType.Spring:
-                case BlockType.Axe:
-                case BlockType.Bridge:
-                    return new StaticBlockSprite(Rectangle.Empty);
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(type));
-            }
-        }
-
         internal static Rectangle GetThemedSource(
             Rectangle source,
             bool isUnderground,
@@ -208,6 +161,11 @@ namespace TeamUno.Mario.Entities.Blocks
                 isTopBrick ? TopBrickSource : BrickBodySource,
                 isUnderground,
                 isUnderwater);
+        }
+
+        internal static Rectangle GetPlatformMiddleSource()
+        {
+            return PlatformSources[1];
         }
     }
 }
