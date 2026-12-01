@@ -19,11 +19,11 @@ TROLL_FERRY_SPEED = 24
 TROLL_FERRY_LAKITU = (32, 3)
 TROLL_STUBBORN_PLATFORM = (226, 11)
 TROLL_FLAG_SUCTION = TRUE
-TROLL_AUTO_PIPES = (242, 7), (252, 5)
+TROLL_AUTO_PIPES = (242, 7), (254, 6)
 SPAWN_POINT=\
     ambush (8, 11), ferry (22, 11), slow (74, 11), rise (99, 11),\
     gravity (145, 11), retreat (189, 11), lift (223, 11),\
-    loop (234, 6), finish (258, 6)
+    loop (234, 6), finish (258, 5)
 MOVING_PLATFORM=\
     (26, 11) NONE NONE (26, 63) FALSE,\
     (32, 11) NONE NONE (32, 69) FALSE,\
@@ -43,4 +43,4 @@ MOVING_PLATFORM=\
 WARP_PIPE=\
     (242, 7) (218, 10) (212, 0) DOWN NONE FALSE BLACK UNDERGROUND (0, 0)
 WARP_PIPE_AREA=\
-    (252, 6) World5-CaveBoss start LEFT NONE FALSE BLACK UNDERGROUND
+    (254, 6) World5-CaveBoss start DOWN NONE FALSE BLACK UNDERGROUND
