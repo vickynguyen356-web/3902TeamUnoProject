@@ -18,6 +18,11 @@ namespace TeamUno.Mario.Entities.Enemies
 
         public Vector2? ListenerPosition { get; set; }
 
+        public override bool CollidesWithBlocks
+        {
+            get { return false; }
+        }
+
         public override int Width
         {
             get { return 48; }

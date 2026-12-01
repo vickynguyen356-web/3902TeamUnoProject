@@ -27,9 +27,7 @@ namespace TeamUno.Mario.Entities.Enemies
         private const float HammerVerticalSpeed = -180f;
         private const float ThrowDuration = 0.56f;
         private const float ThrowReleaseTime = 0.28f;
-        private bool _isThrowing;
-        private float _throwTimer;
-        private bool _hammerReleased;
+        private readonly TimedProjectileAttack _hammerAttack;
 
         public override int Width
         {
@@ -50,6 +48,7 @@ namespace TeamUno.Mario.Entities.Enemies
         public HammerBro(ISprite sprite, Vector2 position)
             : base(sprite, position)
         {
+            _hammerAttack = new TimedProjectileAttack(ThrowReleaseTime, ThrowDuration, ThrowHammer);
             _hammerBroAnimations = HammerBroSpriteFactory.CreateHammerBroAnimations();
             _leftBound = position.X - PatrolDistance;
             _rightBound = position.X + PatrolDistance;
@@ -78,81 +77,66 @@ namespace TeamUno.Mario.Entities.Enemies
                 _jumpTimer = 0f;
             }
 
-            // follow the new direction after hitting a block
-            if (!_isThrowing)
+            if (_hammerAttack.IsActive)
             {
-                if (Velocity.X < 0f)
-                {
-                    _patrolDirection = FacingDirection.Left;
-                }
-                else if (Velocity.X > 0f)
-                {
-                    _patrolDirection = FacingDirection.Right;
-                }
-            }
-
-            if (_isThrowing)
-            {
-                // stop moving to throw
-                Velocity.X = 0f;
-                _throwTimer = _throwTimer + elapsedSeconds;
-
-                // release hammer halfway through throw animation
-                if (_throwTimer >= ThrowReleaseTime && !_hammerReleased)
-                {
-                    ThrowHammer();
-                    _hammerReleased = true;
-                }
-
-                // finish the throw and start walking in the opposite direction
-                if (_throwTimer >= ThrowDuration)
-                {
-                    _throwTimer = 0f;
-                    _isThrowing = false;
-                    _hammerReleased = false;
-
-                    if (_patrolDirection == FacingDirection.Left)
-                    {
-                        _patrolDirection = FacingDirection.Right;
-                    }
-                    else
-                    {
-                        _patrolDirection = FacingDirection.Left;
-                    }
-
-                    Velocity.X = GetPatrolVelocity();
-                }
+                UpdateThrow(elapsedSeconds);
             }
             else
             {
-                // walk in the current direction.
-                Velocity.X = GetPatrolVelocity();
-                // stop and throw before turning away from a wall or edge
-                if (!TryWalk(elapsedSeconds))
-                {
-                    StartThrowing();
-                }
-                else if (Position.X <= _leftBound)
-                {
-                    Position = new Vector2(_leftBound, Position.Y);
-                    StartThrowing();
-                }
-                else if (Position.X >= _rightBound)
-                {
-                    // reached the right boundary
-                    Position = new Vector2(_rightBound, Position.Y);
-                    StartThrowing();
-                }
+                UpdatePatrol(elapsedSeconds);
             }
 
             UpdateAnimation(gameTime);
         }
 
-        private void StartThrowing()
+        private void UpdatePatrol(float elapsedSeconds)
         {
-            _isThrowing = true;
-            _throwTimer = 0f;
-            _hammerReleased = false;
+            // follow the new direction after hitting a block
+            if (Velocity.X < 0f)
+            {
+                _patrolDirection = FacingDirection.Left;
+            }
+            else if (Velocity.X > 0f)
+            {
+                _patrolDirection = FacingDirection.Right;
+            }
+
+            Velocity.X = GetPatrolVelocity();
+            if (!TryWalk(elapsedSeconds))
+            {
+                _hammerAttack.Start();
+            }
+            else if (Position.X <= _leftBound)
+            {
+                Position = new Vector2(_leftBound, Position.Y);
+                _hammerAttack.Start();
+            }
+            else if (Position.X >= _rightBound)
+            {
+                Position = new Vector2(_rightBound, Position.Y);
+                _hammerAttack.Start();
+            }
+        }
+
+        private void UpdateThrow(float elapsedSeconds)
+        {
+            Velocity.X = 0f;
+            if (!_hammerAttack.Update(elapsedSeconds))
+            {
+                return;
+            }
+
+            // walk in the opposite direction after throwing
+            if (_patrolDirection == FacingDirection.Left)
+            {
+                _patrolDirection = FacingDirection.Right;
+            }
+            else
+            {
+                _patrolDirection = FacingDirection.Left;
+            }
+
+            Velocity.X = GetPatrolVelocity();
         }
 
         private float GetPatrolVelocity()
@@ -196,7 +180,7 @@ namespace TeamUno.Mario.Entities.Enemies
             StateMachine.Update(Velocity);
             EntityAnimationState animationState;
 
-            if (_isThrowing)
+            if (_hammerAttack.IsActive)
             {
                 animationState = EntityAnimationState.ThrowHammer;
             }

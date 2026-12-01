@@ -26,6 +26,11 @@ namespace TeamUno.Mario.Entities.Enemies
         private readonly CheepCheepMovementMode _movementMode;
         private float _flightTimer;
 
+        public override bool CollidesWithBlocks
+        {
+            get { return false; }
+        }
+
         public override int Width
         {
             get { return CheepCheepWidth; }

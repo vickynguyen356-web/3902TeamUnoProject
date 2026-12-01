@@ -15,51 +15,31 @@ namespace TeamUno.Mario.World
     {
         private const float DeathDelaySeconds = 4f;
         private const float LevelTimerDurationSeconds = 300f;
-        private const float PipeTransitionDurationSeconds = 0.8f;
-        private const float PipeTransitionHalfDurationSeconds = PipeTransitionDurationSeconds / 2f;
-        private const float FlagpoleRunDelaySeconds = 0.6f;
-        private const float LevelFinishDelaySeconds = 4.5f;
+        private const string StarTheme = "Audio/SoundEffects/invincibilityTheme";
         private readonly CollisionSystem _collisionSystem;
         private readonly MarioPlayer _player;
         private readonly Level _level;
         private readonly Camera _camera;
         private readonly IReadOnlyDictionary<string, LevelDefinition> _areas;
         private readonly string _startingAreaId;
+        private readonly MusicPlayer _music;
+        private readonly LevelFinishSequence _levelFinish = new LevelFinishSequence();
+        private PipeTransition _pipeTransition;
         private float _deathTimeRemaining;
         private bool _shouldExit;
-        private readonly MusicPlayer _music;
-        private const string StarTheme = "Audio/SoundEffects/invincibilityTheme";
         private bool _isStarThemePlaying;
         private bool _isMuted;
-        private float _pipeTransitionElapsed;
-        private bool _pipeDestinationLoaded;
-        private string _pipeDestinationArea;
-        private string _pipeDestinationSpawn;
-        private Vector2? _pipeDestinationPosition;
-        private Vector2? _pipeDestinationCameraPosition;
-        private string _pipeExitDirection;
-        private bool _pipeFreezeCamera;
-        private Color? _pipeDestinationBackgroundColor;
-        private bool? _pipeDestinationIsUnderwater;
-        private string _pipeDestinationMusicTrack;
         private Color _backgroundColor;
         private bool _isUnderwater;
         private float _timeRemaining = LevelTimerDurationSeconds;
-        private LevelFinishPhase _levelFinishPhase;
-        private float _levelFinishWaitRemaining;
-
-        private enum LevelFinishPhase
-        {
-            FlagSlide,
-            WaitBeforeWalk,
-            WalkToCastle,
-            WaitAfterCastle,
-            WaitAfterBoss
-        }
 
         public GameProgress Progress { get; } = new GameProgress();
         public GameSessionState State { get; private set; } = GameSessionState.Title;
-        public float PipeTransitionOpacity { get; private set; }
+        public float PipeTransitionOpacity
+        {
+            get { return _pipeTransition?.Opacity ?? 0f; }
+        }
+
         public Color BackgroundColor
         {
             get { return _backgroundColor; }
@@ -267,16 +247,7 @@ namespace TeamUno.Mario.World
             else if (Player.IsSlidingOnFlagpole
                 && (!Level.HasBowser || Level.IsBowserDefeated))
             {
-                _music.Stop();
-                _isStarThemePlaying = false;
-                SoundPlayer.Play("Audio/SoundEffects/flagpole");
-                State = GameSessionState.FinishingLevel;
-                _levelFinishPhase = LevelFinishPhase.FlagSlide;
-                _levelFinishWaitRemaining = 0f;
-                Level.BeginFlagpoleSequence();
-                Player.ClearControls();
-                Level.ClearEnemies();
-                _music.Stop();
+                BeginFlagpoleFinish();
             }
             else if (pipe != null && !Player.IsChangingForm)
             {
@@ -291,18 +262,7 @@ namespace TeamUno.Mario.World
 
         private void BeginPipeTransition(IBlock pipe)
         {
-            _pipeDestinationArea = pipe.DestinationArea;
-            _pipeDestinationSpawn = pipe.DestinationSpawn;
-            _pipeDestinationPosition = pipe.DestinationPosition;
-            _pipeDestinationCameraPosition = pipe.DestinationCameraPosition;
-            _pipeExitDirection = pipe.ExitDirection;
-            _pipeFreezeCamera = pipe.FreezeCamera;
-            _pipeDestinationBackgroundColor = pipe.DestinationBackgroundColor;
-            _pipeDestinationIsUnderwater = pipe.DestinationIsUnderwater;
-            _pipeDestinationMusicTrack = pipe.DestinationMusicTrack;
-            _pipeTransitionElapsed = 0f;
-            _pipeDestinationLoaded = false;
-            PipeTransitionOpacity = 0f;
+            _pipeTransition = new PipeTransition(pipe);
             Player.ClearControls();
             State = GameSessionState.PipeTransition;
             SoundPlayer.Play("Audio/SoundEffects/pipepowerdown");
@@ -310,66 +270,45 @@ namespace TeamUno.Mario.World
 
         private void UpdatePipeTransition(float elapsedSeconds)
         {
-            _pipeTransitionElapsed = Math.Min(
-                PipeTransitionDurationSeconds, _pipeTransitionElapsed + elapsedSeconds);
-
-            if (!_pipeDestinationLoaded
-                && _pipeTransitionElapsed >= PipeTransitionHalfDurationSeconds)
+            if (_pipeTransition.AdvanceToDestination(elapsedSeconds))
             {
-                if (string.Equals(
-                    _pipeDestinationArea, Level.Definition.Id, StringComparison.OrdinalIgnoreCase)
-                    && _pipeDestinationPosition.HasValue)
-                {
-                    ApplyPipeEnvironment();
-                    Player.EnterPipe(
-                        _pipeDestinationPosition.Value,
-                        _isUnderwater,
-                        _pipeExitDirection);
-                    ApplyPipeCamera();
-                }
-                else
-                {
-                    LoadArea(
-                        _pipeDestinationArea,
-                        _pipeDestinationSpawn,
-                        _pipeDestinationPosition,
-                        _pipeDestinationCameraPosition,
-                        _pipeFreezeCamera,
-                        _pipeExitDirection,
-                        _pipeDestinationBackgroundColor,
-                        _pipeDestinationIsUnderwater,
-                        _pipeDestinationMusicTrack);
-                }
-
+                LoadPipeDestination(_pipeTransition);
                 State = GameSessionState.PipeTransition;
-                _pipeDestinationLoaded = true;
             }
 
-            if (_pipeTransitionElapsed <= PipeTransitionHalfDurationSeconds)
+            if (_pipeTransition.IsComplete)
             {
-                PipeTransitionOpacity = _pipeTransitionElapsed / PipeTransitionHalfDurationSeconds;
+                _pipeTransition = null;
+                State = GameSessionState.Playing;
+            }
+        }
+
+        private void LoadPipeDestination(PipeTransition transition)
+        {
+            if (string.Equals(
+                transition.DestinationArea, Level.Definition.Id, StringComparison.OrdinalIgnoreCase)
+                && transition.DestinationPosition.HasValue)
+            {
+                ApplyAreaEnvironment(
+                    Level.Definition,
+                    transition.DestinationBackgroundColor,
+                    transition.DestinationIsUnderwater);
+                _music.Play(transition.DestinationMusicTrack ?? Level.Definition.MusicTrack);
+                Player.EnterPipe(transition.DestinationPosition.Value, _isUnderwater, transition.ExitDirection);
+                MoveCamera(transition.DestinationCameraPosition ?? Vector2.Zero, transition.FreezeCamera);
             }
             else
             {
-                PipeTransitionOpacity = 1f
-                    - (_pipeTransitionElapsed - PipeTransitionHalfDurationSeconds)
-                    / PipeTransitionHalfDurationSeconds;
-            }
-
-            if (_pipeTransitionElapsed >= PipeTransitionDurationSeconds)
-            {
-                PipeTransitionOpacity = 0f;
-                _pipeDestinationArea = null;
-                _pipeDestinationSpawn = null;
-                _pipeDestinationPosition = null;
-                _pipeDestinationCameraPosition = null;
-                _pipeExitDirection = null;
-                _pipeFreezeCamera = false;
-                _pipeDestinationBackgroundColor = null;
-                _pipeDestinationIsUnderwater = null;
-                _pipeDestinationMusicTrack = null;
-                _pipeDestinationLoaded = false;
-                State = GameSessionState.Playing;
+                LoadArea(
+                    transition.DestinationArea,
+                    transition.DestinationSpawn,
+                    transition.DestinationPosition,
+                    transition.DestinationCameraPosition,
+                    transition.FreezeCamera,
+                    transition.ExitDirection,
+                    transition.DestinationBackgroundColor,
+                    transition.DestinationIsUnderwater,
+                    transition.DestinationMusicTrack);
             }
         }
 
@@ -389,8 +328,7 @@ namespace TeamUno.Mario.World
             _music.Stop();
             _isStarThemePlaying = false;
             State = GameSessionState.FinishingLevel;
-            _levelFinishPhase = LevelFinishPhase.WaitAfterBoss;
-            _levelFinishWaitRemaining = LevelFinishDelaySeconds;
+            _levelFinish.BeginAfterBoss();
             Player.ClearControls();
             Level.ClearEnemies();
         }
@@ -416,53 +354,30 @@ namespace TeamUno.Mario.World
             LoadArea(Level.Definition.LevelStartAreaId);
         }
 
+        private void BeginFlagpoleFinish()
+        {
+            _music.Stop();
+            _isStarThemePlaying = false;
+            SoundPlayer.Play("Audio/SoundEffects/flagpole");
+            State = GameSessionState.FinishingLevel;
+            _levelFinish.BeginFlagSlide();
+            Level.BeginFlagpoleSequence();
+            Player.ClearControls();
+            Level.ClearEnemies();
+        }
+
         private void UpdateLevelFinish(GameTime gameTime, float elapsedSeconds)
         {
-            Level.UpdateFlagpoleFlags(gameTime);
-            if (_levelFinishPhase == LevelFinishPhase.FlagSlide)
+            if (_levelFinish.Update(Player, Level, gameTime, elapsedSeconds))
             {
-                Player.UpdatePosition(elapsedSeconds);
-                if (!Player.IsSlidingOnFlagpole)
+                string nextAreaId = Level.Definition.NextAreaId;
+                if (nextAreaId == null)
                 {
-                    _levelFinishPhase = LevelFinishPhase.WaitBeforeWalk;
-                    _levelFinishWaitRemaining = FlagpoleRunDelaySeconds;
+                    State = GameSessionState.Won;
                 }
-            }
-            else if (_levelFinishPhase == LevelFinishPhase.WaitBeforeWalk)
-            {
-                _levelFinishWaitRemaining -= elapsedSeconds;
-                if (_levelFinishWaitRemaining <= 0f)
+                else
                 {
-                    Player.BeginLevelFinishWalk();
-                    _levelFinishPhase = LevelFinishPhase.WalkToCastle;
-                }
-            }
-            else if (_levelFinishPhase == LevelFinishPhase.WalkToCastle)
-            {
-                Rectangle previousBounds = Player.Bounds;
-                Player.UpdateLevelFinishWalk(elapsedSeconds);
-                if (Level.ResolveLevelFinishWalk(Player, previousBounds))
-                {
-                    Player.StopLevelFinishWalk(Player.Position.X);
-                    _levelFinishPhase = LevelFinishPhase.WaitAfterCastle;
-                    _levelFinishWaitRemaining = LevelFinishDelaySeconds;
-                }
-            }
-            else if (_levelFinishPhase == LevelFinishPhase.WaitAfterCastle
-                || _levelFinishPhase == LevelFinishPhase.WaitAfterBoss)
-            {
-                _levelFinishWaitRemaining -= elapsedSeconds;
-                if (_levelFinishWaitRemaining <= 0f)
-                {
-                    string nextAreaId = Level.Definition.NextAreaId;
-                    if (nextAreaId == null)
-                    {
-                        State = GameSessionState.Won;
-                    }
-                    else
-                    {
-                        LoadArea(nextAreaId);
-                    }
+                    LoadArea(nextAreaId);
                 }
             }
 
@@ -568,8 +483,6 @@ namespace TeamUno.Mario.World
             string musicTrack = null)
         {
             LevelDefinition definition = _areas[areaId];
-            _levelFinishPhase = LevelFinishPhase.FlagSlide;
-            _levelFinishWaitRemaining = 0f;
             Vector2 spawn = spawnPosition ?? definition.GetSpawnPoint(spawnId);
             if (Progress.Lives == 0)
             {
@@ -582,8 +495,7 @@ namespace TeamUno.Mario.World
             }
 
             Level.LoadArea(definition);
-            _backgroundColor = backgroundColor ?? definition.BackgroundColor;
-            _isUnderwater = isUnderwater ?? definition.IsUnderwater;
+            ApplyAreaEnvironment(definition, backgroundColor, isUnderwater);
             if (spawnPosition.HasValue)
             {
                 Player.EnterPipe(spawnPosition.Value, _isUnderwater, exitDirection);
@@ -597,31 +509,19 @@ namespace TeamUno.Mario.World
             _deathTimeRemaining = 0;
             State = GameSessionState.Playing;
             Camera.SetLevelSize(definition.Width, definition.Height);
-            Vector2 camera = cameraPosition ?? definition.CameraStart;
-            Camera.MoveTo(camera.X, camera.Y);
+            MoveCamera(cameraPosition ?? definition.CameraStart, freezeCamera);
+        }
+
+        private void ApplyAreaEnvironment(LevelDefinition definition, Color? backgroundColor, bool? isUnderwater)
+        {
+            _backgroundColor = backgroundColor ?? definition.BackgroundColor;
+            _isUnderwater = isUnderwater ?? definition.IsUnderwater;
+        }
+
+        private void MoveCamera(Vector2 cameraPosition, bool freezeCamera)
+        {
+            Camera.MoveTo(cameraPosition.X, cameraPosition.Y);
             if (freezeCamera)
-            {
-                Camera.PauseFollowing();
-            }
-            else
-            {
-                Camera.ResumeFollowing();
-                Camera.Follow(Player.Bounds);
-            }
-        }
-
-        private void ApplyPipeEnvironment()
-        {
-            _backgroundColor = _pipeDestinationBackgroundColor ?? Level.Definition.BackgroundColor;
-            _isUnderwater = _pipeDestinationIsUnderwater ?? Level.Definition.IsUnderwater;
-            _music.Play(_pipeDestinationMusicTrack ?? Level.Definition.MusicTrack);
-        }
-
-        private void ApplyPipeCamera()
-        {
-            Vector2 camera = _pipeDestinationCameraPosition ?? Vector2.Zero;
-            Camera.MoveTo(camera.X, camera.Y);
-            if (_pipeFreezeCamera)
             {
                 Camera.PauseFollowing();
             }

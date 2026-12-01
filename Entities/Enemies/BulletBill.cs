@@ -15,6 +15,11 @@ namespace TeamUno.Mario.Entities.Enemies
 
         private readonly IReadOnlyDictionary<EntityAnimationState, SpriteAnimation> _animations;
 
+        public override bool CollidesWithBlocks
+        {
+            get { return false; }
+        }
+
         public override int Width
         {
             get { return BulletBillWidth; }

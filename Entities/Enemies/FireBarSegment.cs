@@ -20,6 +20,11 @@ namespace TeamUno.Mario.Entities.Enemies
         private readonly bool _isHazard;
         private float _angle;
 
+        public override bool CollidesWithBlocks
+        {
+            get { return false; }
+        }
+
         public override int Width
         {
             get { return SegmentSize; }
