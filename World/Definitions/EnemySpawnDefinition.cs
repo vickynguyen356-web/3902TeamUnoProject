@@ -5,12 +5,12 @@ namespace TeamUno.Mario.World
 {
     internal class EnemySpawnDefinition
     {
-        private readonly EnemyType _type;
+        private readonly IEnemyType _type;
         private readonly Vector2 _position;
         private readonly int _sourceTileId;
         private readonly bool _isUnderwater;
 
-        public EnemyType Type
+        public IEnemyType Type
         {
             get
             {
@@ -43,7 +43,7 @@ namespace TeamUno.Mario.World
         }
 
         public EnemySpawnDefinition(
-            EnemyType type,
+            IEnemyType type,
             Vector2 position,
             int sourceTileId = -1,
             bool isUnderwater = false)

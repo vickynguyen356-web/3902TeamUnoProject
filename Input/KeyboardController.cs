@@ -8,30 +8,34 @@ namespace TeamUno.Mario.Input
 {
     internal class KeyboardController : IController
     {
+        private enum CommandType
+        {
+            MoveLeft,
+            MoveRight,
+            StopMoving,
+            Crouch,
+            Stand,
+            Jump,
+            ClimbUp,
+            ClimbDown,
+            StopClimbing,
+            Quit,
+            Reset,
+            Pause,
+            Mute,
+            EnterPipe,
+            ThrowFireball
+        }
+
         private KeyboardState _previousKeyState;
         private bool _isJumpHeld;
         private bool _isSprintHeld;
         private readonly Dictionary<Keys, ICommand> _heldCommands;
         private readonly Dictionary<Keys, ICommand> _pressedCommands;
         private readonly List<ICommand> _pendingCommands = new List<ICommand>();
-        private readonly IPlayer _player;
         private readonly IGameActions _gameActions;
         private readonly KeyBindings _bindings;
-        private readonly ICommand _moveLeftCommand;
-        private readonly ICommand _moveRightCommand;
-        private readonly ICommand _stopMovingCommand;
-        private readonly ICommand _crouchCommand;
-        private readonly ICommand _standCommand;
-        private readonly ICommand _jumpCommand;
-        private readonly ICommand _climbUpCommand;
-        private readonly ICommand _climbDownCommand;
-        private readonly ICommand _stopClimbingCommand;
-        private readonly ICommand _quitCommand;
-        private readonly ICommand _resetCommand;
-        private readonly ICommand _pauseCommand;
-        private readonly ICommand _muteCommand;
-        private readonly ICommand _enterPipeCommand;
-        private readonly ICommand _throwFireballCommand;
+        private readonly Dictionary<CommandType, ICommand> _commands;
         private readonly IReadOnlyList<LoadAreaCommand> _areaCommands;
 
         public bool IsJumpHeld
@@ -56,25 +60,27 @@ namespace TeamUno.Mario.Input
             ArgumentNullException.ThrowIfNull(gameActions);
             ArgumentNullException.ThrowIfNull(bindings);
 
-            _player = player;
             _gameActions = gameActions;
             _bindings = bindings;
 
-            _moveLeftCommand = new MoveCommand(player, -1);
-            _moveRightCommand = new MoveCommand(player, 1);
-            _stopMovingCommand = new MoveCommand(player, 0);
-            _crouchCommand = new CrouchCommand(player, true);
-            _standCommand = new CrouchCommand(player, false);
-            _quitCommand = new QuitCommand(gameActions);
-            _resetCommand = new ResetCommand(gameActions);
-            _pauseCommand = new PauseCommand(gameActions);
-            _muteCommand = new MuteCommand(gameActions);
-            _jumpCommand = new JumpCommand(player);
-            _climbUpCommand = new ClimbCommand(player, -1);
-            _climbDownCommand = new ClimbCommand(player, 1);
-            _stopClimbingCommand = new ClimbCommand(player, 0);
-            _enterPipeCommand = new EnterPipeCommand(player);
-            _throwFireballCommand = new ThrowFireballCommand(player);
+            _commands = new Dictionary<CommandType, ICommand>
+            {
+                { CommandType.MoveLeft, new MoveCommand(player, -1) },
+                { CommandType.MoveRight, new MoveCommand(player, 1) },
+                { CommandType.StopMoving, new MoveCommand(player, 0) },
+                { CommandType.Crouch, new CrouchCommand(player, true) },
+                { CommandType.Stand, new CrouchCommand(player, false) },
+                { CommandType.Jump, new JumpCommand(player) },
+                { CommandType.ClimbUp, new ClimbCommand(player, -1) },
+                { CommandType.ClimbDown, new ClimbCommand(player, 1) },
+                { CommandType.StopClimbing, new ClimbCommand(player, 0) },
+                { CommandType.Quit, new QuitCommand(gameActions) },
+                { CommandType.Reset, new ResetCommand(gameActions) },
+                { CommandType.Pause, new PauseCommand(gameActions) },
+                { CommandType.Mute, new MuteCommand(gameActions) },
+                { CommandType.EnterPipe, new EnterPipeCommand(player) },
+                { CommandType.ThrowFireball, new ThrowFireballCommand(player) }
+            };
 
             _areaCommands = new List<LoadAreaCommand>
             {
@@ -121,25 +127,25 @@ namespace TeamUno.Mario.Input
         private void BuildMaps()
         {
             _heldCommands.Clear();
-            _heldCommands[_bindings.Get(GameAction.MoveLeft)] = _moveLeftCommand;
-            _heldCommands[Keys.Left] = _moveLeftCommand;
-            _heldCommands[_bindings.Get(GameAction.MoveRight)] = _moveRightCommand;
-            _heldCommands[Keys.Right] = _moveRightCommand;
-            _heldCommands[_bindings.Get(GameAction.Crouch)] = _crouchCommand;
-            _heldCommands[Keys.Down] = _crouchCommand;
+            _heldCommands[_bindings.Get(GameAction.MoveLeft)] = GetCommand(CommandType.MoveLeft);
+            _heldCommands[Keys.Left] = GetCommand(CommandType.MoveLeft);
+            _heldCommands[_bindings.Get(GameAction.MoveRight)] = GetCommand(CommandType.MoveRight);
+            _heldCommands[Keys.Right] = GetCommand(CommandType.MoveRight);
+            _heldCommands[_bindings.Get(GameAction.Crouch)] = GetCommand(CommandType.Crouch);
+            _heldCommands[Keys.Down] = GetCommand(CommandType.Crouch);
 
             _pressedCommands.Clear();
-            _pressedCommands[Keys.Q] = _quitCommand;   // Escape now opens the menu
-            _pressedCommands[_bindings.Get(GameAction.Restart)] = _resetCommand;
-            _pressedCommands[_bindings.Get(GameAction.Pause)] = _pauseCommand;
-            _pressedCommands[_bindings.Get(GameAction.Mute)] = _muteCommand;
-            _pressedCommands[Keys.Down] = _enterPipeCommand;
-            _pressedCommands[_bindings.Get(GameAction.Crouch)] = _enterPipeCommand;
-            _pressedCommands[_bindings.Get(GameAction.Jump)] = _jumpCommand;
-            _pressedCommands[Keys.Up] = _jumpCommand;
-            _pressedCommands[Keys.Space] = _jumpCommand;
-            _pressedCommands[_bindings.Get(GameAction.Fireball)] = _throwFireballCommand;
-            _pressedCommands[Keys.N] = _throwFireballCommand;
+            _pressedCommands[Keys.Q] = GetCommand(CommandType.Quit);   // Escape now opens the menu
+            _pressedCommands[_bindings.Get(GameAction.Restart)] = GetCommand(CommandType.Reset);
+            _pressedCommands[_bindings.Get(GameAction.Pause)] = GetCommand(CommandType.Pause);
+            _pressedCommands[_bindings.Get(GameAction.Mute)] = GetCommand(CommandType.Mute);
+            _pressedCommands[Keys.Down] = GetCommand(CommandType.EnterPipe);
+            _pressedCommands[_bindings.Get(GameAction.Crouch)] = GetCommand(CommandType.EnterPipe);
+            _pressedCommands[_bindings.Get(GameAction.Jump)] = GetCommand(CommandType.Jump);
+            _pressedCommands[Keys.Up] = GetCommand(CommandType.Jump);
+            _pressedCommands[Keys.Space] = GetCommand(CommandType.Jump);
+            _pressedCommands[_bindings.Get(GameAction.Fireball)] = GetCommand(CommandType.ThrowFireball);
+            _pressedCommands[Keys.N] = GetCommand(CommandType.ThrowFireball);
 
             Keys[] areaKeys = { Keys.F1, Keys.F2, Keys.F3, Keys.F4, Keys.F5, Keys.F6, Keys.F7, Keys.F8, Keys.F9 };
             for (int index = 0; index < areaKeys.Length; index = index + 1)
@@ -155,66 +161,77 @@ namespace TeamUno.Mario.Input
 
             foreach (Keys key in keyboardState.GetPressedKeys())
             {
-                ICommand command;
-
-                if (_heldCommands.TryGetValue(key, out command))
-                {
-                    _pendingCommands.Add(command);
-                }
-
-                if (_pressedCommands.TryGetValue(key, out command))
-                {
-                    if (command == _jumpCommand)
-                    {
-                        _isJumpHeld = true;
-                    }
-
-                    if (_previousKeyState.IsKeyUp(key))
-                    {
-                        _pendingCommands.Add(command);
-                    }
-                }
-
-                if (key == _bindings.Get(GameAction.Jump) || key == Keys.Up)
-                {
-                    _pendingCommands.Add(_climbUpCommand);
-                }
-                else if (key == _bindings.Get(GameAction.Crouch) || key == Keys.Down)
-                {
-                    _pendingCommands.Add(_climbDownCommand);
-                }
+                QueueHeldCommand(key);
+                QueuePressedCommand(key);
+                QueueClimbCommand(key);
             }
 
-            bool opposingClimb = _pendingCommands.Contains(_climbUpCommand)
-                && _pendingCommands.Contains(_climbDownCommand);
-            if (!_pendingCommands.Contains(_climbUpCommand)
-                && !_pendingCommands.Contains(_climbDownCommand)
-                || opposingClimb)
+            AddStopCommandIfNeeded(CommandType.ClimbUp, CommandType.ClimbDown, CommandType.StopClimbing);
+            AddStopCommandIfNeeded(CommandType.MoveLeft, CommandType.MoveRight, CommandType.StopMoving);
+        }
+
+        private void QueueHeldCommand(Keys key)
+        {
+            if (_heldCommands.TryGetValue(key, out ICommand command))
             {
-                _pendingCommands.Add(_stopClimbingCommand);
+                _pendingCommands.Add(command);
+            }
+        }
+
+        private void QueuePressedCommand(Keys key)
+        {
+            if (!_pressedCommands.TryGetValue(key, out ICommand command))
+            {
+                return;
             }
 
-            bool opposingMovement = _pendingCommands.Contains(_moveLeftCommand)
-                && _pendingCommands.Contains(_moveRightCommand);
-            if (!_pendingCommands.Contains(_moveLeftCommand)
-                && !_pendingCommands.Contains(_moveRightCommand)
-                || opposingMovement)
+            if (command == GetCommand(CommandType.Jump))
             {
-                _pendingCommands.Add(_stopMovingCommand);
+                _isJumpHeld = true;
+            }
+
+            if (_previousKeyState.IsKeyUp(key))
+            {
+                _pendingCommands.Add(command);
+            }
+        }
+
+        private void QueueClimbCommand(Keys key)
+        {
+            if (key == _bindings.Get(GameAction.Jump) || key == Keys.Up)
+            {
+                _pendingCommands.Add(GetCommand(CommandType.ClimbUp));
+            }
+            else if (key == _bindings.Get(GameAction.Crouch) || key == Keys.Down)
+            {
+                _pendingCommands.Add(GetCommand(CommandType.ClimbDown));
+            }
+        }
+
+        private void AddStopCommandIfNeeded(CommandType firstDirection, CommandType secondDirection, CommandType stop)
+        {
+            ICommand firstCommand = GetCommand(firstDirection);
+            ICommand secondCommand = GetCommand(secondDirection);
+            bool hasFirstDirection = _pendingCommands.Contains(firstCommand);
+            bool hasSecondDirection = _pendingCommands.Contains(secondCommand);
+
+            if ((!hasFirstDirection && !hasSecondDirection) || (hasFirstDirection && hasSecondDirection))
+            {
+                _pendingCommands.Add(GetCommand(stop));
             }
         }
 
         private void ExecuteCommands()
         {
-            if (_pendingCommands.Contains(_quitCommand))
+            if (_pendingCommands.Contains(GetCommand(CommandType.Quit)))
             {
-                _quitCommand.Execute();
+                GetCommand(CommandType.Quit).Execute();
                 return;
             }
 
-            if (_pendingCommands.Contains(_resetCommand))
+            if (_pendingCommands.Contains(GetCommand(CommandType.Reset)))
             {
-                _resetCommand.Execute();
+                GetCommand(CommandType.Reset).Execute();
                 return;
             }
 
@@ -227,9 +244,9 @@ namespace TeamUno.Mario.Input
                 }
             }
 
-            if (_pendingCommands.Contains(_pauseCommand))
+            if (_pendingCommands.Contains(GetCommand(CommandType.Pause)))
             {
-                _pauseCommand.Execute();
+                GetCommand(CommandType.Pause).Execute();
                 return;
             }
 
@@ -238,30 +255,35 @@ namespace TeamUno.Mario.Input
                 return;
             }
 
-            if (!_pendingCommands.Contains(_crouchCommand))
+            if (!_pendingCommands.Contains(GetCommand(CommandType.Crouch)))
             {
-                _standCommand.Execute();
+                GetCommand(CommandType.Stand).Execute();
             }
 
-            bool opposingMovement = _pendingCommands.Contains(_moveLeftCommand)
-                && _pendingCommands.Contains(_moveRightCommand);
+            bool opposingMovement = _pendingCommands.Contains(GetCommand(CommandType.MoveLeft))
+                && _pendingCommands.Contains(GetCommand(CommandType.MoveRight));
 
             foreach (ICommand command in _pendingCommands)
             {
-                if (opposingMovement && (command == _moveLeftCommand || command == _moveRightCommand))
+                if (opposingMovement && (command == GetCommand(CommandType.MoveLeft) || command == GetCommand(CommandType.MoveRight)))
                 {
                     continue;
                 }
 
-                if (_pendingCommands.Contains(_climbUpCommand)
-                    && _pendingCommands.Contains(_climbDownCommand)
-                    && (command == _climbUpCommand || command == _climbDownCommand))
+                if (_pendingCommands.Contains(GetCommand(CommandType.ClimbUp))
+                    && _pendingCommands.Contains(GetCommand(CommandType.ClimbDown))
+                    && (command == GetCommand(CommandType.ClimbUp) || command == GetCommand(CommandType.ClimbDown)))
                 {
                     continue;
                 }
 
                 command.Execute();
             }
+        }
+
+        private ICommand GetCommand(CommandType commandType)
+        {
+            return _commands[commandType];
         }
     }
 }

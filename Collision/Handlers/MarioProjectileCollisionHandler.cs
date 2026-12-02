@@ -59,71 +59,73 @@ namespace TeamUno.Mario.Collision.Handlers
         private static void HandleShellCollision(MarioPlayer player, KoopaShell shell, CollisionInfo info)
         {
             Rectangle shellBounds = shell.Bounds;
-            bool crossedShell = info.Side == CollisionSide.Bottom
-                && info.FirstPreviousBounds.Bottom <= shellBounds.Top
-                && player.Bounds.Bottom >= shellBounds.Top;
+            if (IsStompingShell(player, shellBounds, info))
+            {
+                HandleShellStomp(player, shell, shellBounds);
+                BouncePlayer(player, shellBounds);
+                return;
+            }
+
+            if (HandleMovingShellCollision(player, shell))
+            {
+                return;
+            }
+
+            if (info.Side == CollisionSide.Left || info.Side == CollisionSide.Right)
+            {
+                shell.Kick(info.Side == CollisionSide.Right ? 1f : -1f);
+                return;
+            }
+
+            shell.ResetIdleTImer();
+        }
+
+        private static bool IsStompingShell(MarioPlayer player, Rectangle shellBounds, CollisionInfo info)
+        {
+            bool crossedShell;
             if (player.IsGravityReversed)
             {
                 crossedShell = info.Side == CollisionSide.Top
                     && info.FirstPreviousBounds.Top >= shellBounds.Bottom
                     && player.Bounds.Top <= shellBounds.Bottom;
             }
-
-            bool isStomping = player.Velocity.Y * player.GravityDirection > 0f && crossedShell;
-
-            if (isStomping)
-            {
-                if (shell.IsMoving)
-                {
-                    SoundPlayer.Play("Audio/SoundEffects/stompswim");
-                    shell.Stop();
-                }
-                else
-                {
-                    float kickDirection;
-                    if (player.Bounds.Center.X < shellBounds.Center.X)
-                    {
-                        kickDirection = 1f;
-                    }
-                    else
-                    {
-                        kickDirection = -1f;
-                    }
-                    SoundPlayer.Play("Audio/SoundEffects/kickkill");
-                    shell.Kick(kickDirection);
-                }
-
-                BouncePlayer(player, shellBounds);
-                return;
-            }
-
-            if (shell.IsMoving)
-            {
-                if (shell.CanDamageMario)
-                {
-                    player.TakeDamage();
-                }
-
-                return;
-            }
-
-            if (info.Side != CollisionSide.Left && info.Side != CollisionSide.Right)
-            {
-                shell.ResetIdleTImer();
-                return;
-            }
-
-            float direction;
-            if (info.Side == CollisionSide.Right)
-            {
-                direction = 1f;
-            }
             else
             {
-                direction = -1f;
+                crossedShell = info.Side == CollisionSide.Bottom
+                    && info.FirstPreviousBounds.Bottom <= shellBounds.Top
+                    && player.Bounds.Bottom >= shellBounds.Top;
             }
 
-            shell.Kick(direction);
+            return player.Velocity.Y * player.GravityDirection > 0f && crossedShell;
+        }
+
+        private static void HandleShellStomp(MarioPlayer player, KoopaShell shell, Rectangle shellBounds)
+        {
+            if (!shell.IsMoving)
+            {
+                float kickDirection = player.Bounds.Center.X < shellBounds.Center.X ? 1f : -1f;
+                SoundPlayer.Play("Audio/SoundEffects/kickkill");
+                shell.Kick(kickDirection);
+                return;
+            }
+
+            SoundPlayer.Play("Audio/SoundEffects/stompswim");
+            shell.Stop();
+        }
+
+        private static bool HandleMovingShellCollision(MarioPlayer player, KoopaShell shell)
+        {
+            if (!shell.IsMoving)
+            {
+                return false;
+            }
+
+            if (shell.CanDamageMario)
+            {
+                player.TakeDamage();
+            }
+
+            return true;
         }
 
         private static void BouncePlayer(MarioPlayer player, Rectangle shellBounds)

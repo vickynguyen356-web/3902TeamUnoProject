@@ -194,7 +194,7 @@ namespace TeamUno.Mario.World
             if (firstDeparture && _settings.FerryLakitu != Point.Zero)
             {
                 Vector2 position = new Vector2(_settings.FerryLakitu.X * TileSize, _settings.FerryLakitu.Y * TileSize);
-                IEnemy enemy = EnemyFactory.Create(EnemyType.Lakitu, position);
+                IEnemy enemy = EnemyFactory.Create(EnemyTypes.Lakitu, position);
                 if (enemy is Lakitu lakitu)
                 {
                     lakitu.SetThrowInterval(1.25f);
@@ -375,7 +375,7 @@ namespace TeamUno.Mario.World
             {
                 foreach (EnemySpawnDefinition enemy in _level.Definition.Enemies)
                 {
-                    if (enemy.Type != EnemyType.Bowser)
+                    if (enemy.Type is not BowserEnemyType)
                     {
                         continue;
                     }
@@ -441,7 +441,7 @@ namespace TeamUno.Mario.World
             {
                 Vector2 position = new Vector2(player.Bounds.Right + enemyGap * index,
                     _flagpole.Bounds.Bottom - Goomba.GoombaHeight);
-                IEnemy enemy = EnemyFactory.Create(EnemyType.Goomba, position);
+                IEnemy enemy = EnemyFactory.Create(EnemyTypes.Goomba, position);
                 bool blocked = false;
                 foreach (IBlock block in _level.Blocks)
                 {

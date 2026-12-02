@@ -77,12 +77,12 @@ namespace TeamUno.Mario.World
             EnemySpawnDefinition[] enemies = new EnemySpawnDefinition[]
             {
                 // this patrol reaches the first pipe before its normal turn point
-                new EnemySpawnDefinition(EnemyType.Goomba, new Vector2(840, FloorY - Goomba.GoombaHeight)),
-                new EnemySpawnDefinition(EnemyType.Koopa, new Vector2(1680, FloorY - Koopa.KoopaHeight)),
-                new EnemySpawnDefinition(EnemyType.HammerBro, new Vector2(2208, FloorY - HammerBro.HammerBroHeight)),
+                new EnemySpawnDefinition(EnemyTypes.Goomba, new Vector2(840, FloorY - Goomba.GoombaHeight)),
+                new EnemySpawnDefinition(EnemyTypes.Koopa, new Vector2(1680, FloorY - Koopa.KoopaHeight)),
+                new EnemySpawnDefinition(EnemyTypes.HammerBro, new Vector2(2208, FloorY - HammerBro.HammerBroHeight)),
                 // this patrol reaches the gap before its normal turn point
-                new EnemySpawnDefinition(EnemyType.Goomba, new Vector2(2944, FloorY - Goomba.GoombaHeight)),
-                new EnemySpawnDefinition(EnemyType.Bowser, new Vector2(3264, FloorY - Bowser.BowserHeight))
+                new EnemySpawnDefinition(EnemyTypes.Goomba, new Vector2(2944, FloorY - Goomba.GoombaHeight)),
+                new EnemySpawnDefinition(EnemyTypes.Bowser, new Vector2(3264, FloorY - Bowser.BowserHeight))
             };
 
             return new LevelDefinition("overworld", 3840, AreaHeight, spawnPoints, blocks, items, enemies,
@@ -126,8 +126,8 @@ namespace TeamUno.Mario.World
 
             EnemySpawnDefinition[] enemies = new EnemySpawnDefinition[]
             {
-                new EnemySpawnDefinition(EnemyType.Goomba, new Vector2(736, FloorY - Goomba.GoombaHeight)),
-                new EnemySpawnDefinition(EnemyType.Koopa, new Vector2(1536, FloorY - Koopa.KoopaHeight))
+                new EnemySpawnDefinition(EnemyTypes.Goomba, new Vector2(736, FloorY - Goomba.GoombaHeight)),
+                new EnemySpawnDefinition(EnemyTypes.Koopa, new Vector2(1536, FloorY - Koopa.KoopaHeight))
             };
 
             return new LevelDefinition("underground", 1920, AreaHeight, spawnPoints, blocks, items, enemies,
@@ -156,7 +156,7 @@ namespace TeamUno.Mario.World
             AddBlockBumpSpot(blocks, items, enemies);
             AddItemSpot(blocks, items);
             AddShellSpot(blocks, items, enemies);
-            enemies.Add(new EnemySpawnDefinition(EnemyType.Goomba, new Vector2(2896, FloorY - Goomba.GoombaHeight)));
+            enemies.Add(new EnemySpawnDefinition(EnemyTypes.Goomba, new Vector2(2896, FloorY - Goomba.GoombaHeight)));
             AddBowserSpot(blocks, items, enemies);
             AddPipeSpot(blocks);
 
@@ -174,11 +174,11 @@ namespace TeamUno.Mario.World
             blocks.Add(new BlockSpawnDefinition(new Vector2(576, 384), BlockType.Empty));
             blocks.Add(new BlockSpawnDefinition(new Vector2(576, 432), BlockType.Solid, width: 96));
             items.Add(new ItemSpawnDefinition(ItemType.FireFlower, new Vector2(608, FloorY - 32)));
-            enemies.Add(new EnemySpawnDefinition(EnemyType.Goomba, new Vector2(104, 384 - Goomba.GoombaHeight)));
-            enemies.Add(new EnemySpawnDefinition(EnemyType.Goomba, new Vector2(200, 384 - Goomba.GoombaHeight)));
-            enemies.Add(new EnemySpawnDefinition(EnemyType.Goomba, new Vector2(296, 384 - Goomba.GoombaHeight)));
+            enemies.Add(new EnemySpawnDefinition(EnemyTypes.Goomba, new Vector2(104, 384 - Goomba.GoombaHeight)));
+            enemies.Add(new EnemySpawnDefinition(EnemyTypes.Goomba, new Vector2(200, 384 - Goomba.GoombaHeight)));
+            enemies.Add(new EnemySpawnDefinition(EnemyTypes.Goomba, new Vector2(296, 384 - Goomba.GoombaHeight)));
             blocks.Add(new BlockSpawnDefinition(new Vector2(448, 496), BlockType.Pipe, width: 64, height: 32));
-            enemies.Add(new EnemySpawnDefinition(EnemyType.PiranhaPlant, new Vector2(464, 496 - PiranhaPlant.PiranhaHeight)));
+            enemies.Add(new EnemySpawnDefinition(EnemyTypes.PiranhaPlant, new Vector2(464, 496 - PiranhaPlant.PiranhaHeight)));
         }
 
         private static void AddItemSpot(List<BlockSpawnDefinition> blocks, List<ItemSpawnDefinition> items)
@@ -202,12 +202,12 @@ namespace TeamUno.Mario.World
         {
             blocks.Add(new BlockSpawnDefinition(new Vector2(1632, 432), BlockType.Platform, width: 112, height: 24));
             items.Add(new ItemSpawnDefinition(ItemType.FireFlower, new Vector2(1584, FloorY - 32)));
-            enemies.Add(new EnemySpawnDefinition(EnemyType.Koopa, new Vector2(1840, FloorY - Koopa.KoopaHeight)));
-            enemies.Add(new EnemySpawnDefinition(EnemyType.Goomba, new Vector2(2048, FloorY - Goomba.GoombaHeight)));
-            enemies.Add(new EnemySpawnDefinition(EnemyType.Koopa, new Vector2(2160, FloorY - Koopa.KoopaHeight)));
+            enemies.Add(new EnemySpawnDefinition(EnemyTypes.Koopa, new Vector2(1840, FloorY - Koopa.KoopaHeight)));
+            enemies.Add(new EnemySpawnDefinition(EnemyTypes.Goomba, new Vector2(2048, FloorY - Goomba.GoombaHeight)));
+            enemies.Add(new EnemySpawnDefinition(EnemyTypes.Koopa, new Vector2(2160, FloorY - Koopa.KoopaHeight)));
             blocks.Add(new BlockSpawnDefinition(new Vector2(2304, FloorY - TileSize), BlockType.Brick));
             blocks.Add(new BlockSpawnDefinition(new Vector2(2400, FloorY - TileSize), BlockType.Question, contents: ItemType.BlockCoin));
-            enemies.Add(new EnemySpawnDefinition(EnemyType.HammerBro, new Vector2(2480, FloorY - HammerBro.HammerBroHeight)));
+            enemies.Add(new EnemySpawnDefinition(EnemyTypes.HammerBro, new Vector2(2480, FloorY - HammerBro.HammerBroHeight)));
             blocks.Add(new BlockSpawnDefinition(new Vector2(2448, 456), BlockType.Platform, width: 96, height: 24));
             AddBlockRows(blocks, BlockType.Solid, 2544, 432, columns: 1, rows: 2);
         }
@@ -217,7 +217,7 @@ namespace TeamUno.Mario.World
         {
             AddBlockRows(blocks, BlockType.Solid, 3024, 432, columns: 1, rows: 2);
             items.Add(new ItemSpawnDefinition(ItemType.FireFlower, new Vector2(3200, FloorY - 32)));
-            enemies.Add(new EnemySpawnDefinition(EnemyType.Bowser, new Vector2(3504, FloorY - Bowser.BowserHeight)));
+            enemies.Add(new EnemySpawnDefinition(EnemyTypes.Bowser, new Vector2(3504, FloorY - Bowser.BowserHeight)));
             AddBlockRows(blocks, BlockType.Solid, 3712, 432, columns: 1, rows: 2);
         }
 
@@ -252,7 +252,7 @@ namespace TeamUno.Mario.World
                     blocks.Add(new BlockSpawnDefinition(
                         new Vector2(platformX, platformY), BlockType.Platform, width: 192, height: 24));
                     enemies.Add(new EnemySpawnDefinition(
-                        EnemyType.Bowser, new Vector2(platformX + 40, platformY - Bowser.BowserHeight)));
+                        EnemyTypes.Bowser, new Vector2(platformX + 40, platformY - Bowser.BowserHeight)));
                 }
             }
 

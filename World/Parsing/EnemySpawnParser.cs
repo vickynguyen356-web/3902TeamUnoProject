@@ -27,20 +27,20 @@ namespace TeamUno.Mario.World
                 for (int column = 0; column < grid[row].Length; column++)
                 {
                     int tileId = grid[row][column];
-                    EnemyType? enemyType = GetEnemyType(tileId);
-                    if (!enemyType.HasValue || IsEnemyComponent(grid, tileId, column, row))
+                    IEnemyType enemyType = GetEnemyType(tileId);
+                    if (enemyType == null || IsEnemyComponent(grid, tileId, column, row))
                     {
                         continue;
                     }
 
                     float xOffset = tileId == 39 || tileId == 44 ? TileSize / 2f
                         : tileId == 71 ? 16f : 0f;
-                    float yOffset = enemyType.Value == EnemyType.PiranhaPlant
+                    float yOffset = enemyType is PiranhaPlantEnemyType
                         ? 2 * TileSize - PiranhaPlant.PiranhaHeight
                         : 0f;
 
                     enemies.Add(new EnemySpawnDefinition(
-                        enemyType.Value,
+                        enemyType,
                         new Vector2(column * TileSize + xOffset, row * TileSize + yOffset),
                         tileId,
                         isUnderwater: tileId == 81 || GetLayerTile(background, column, row) == 186));
@@ -65,7 +65,7 @@ namespace TeamUno.Mario.World
                         bool alreadyAdded = false;
                         foreach (EnemySpawnDefinition enemy in enemies)
                         {
-                            if (enemy.Type == EnemyType.BulletBillCannon && enemy.Position == position)
+                            if (enemy.Type is BulletBillCannonEnemyType && enemy.Position == position)
                             {
                                 alreadyAdded = true;
                                 break;
@@ -78,7 +78,7 @@ namespace TeamUno.Mario.World
                         }
 
                         enemies.Add(new EnemySpawnDefinition(
-                            EnemyType.BulletBillCannon,
+                            EnemyTypes.BulletBillCannon,
                             position,
                             grid[row][column]));
                     }
@@ -86,33 +86,33 @@ namespace TeamUno.Mario.World
             }
         }
 
-        private static EnemyType? GetEnemyType(int tileId)
+        private static IEnemyType GetEnemyType(int tileId)
         {
             switch (tileId)
             {
                 case 38:
                 case 39:
-                    return EnemyType.Koopa;
+                    return EnemyTypes.Koopa;
                 case 70:
                 case 71:
-                    return EnemyType.Goomba;
+                    return EnemyTypes.Goomba;
                 case 81:
                 case 498:
-                    return EnemyType.CheepCheep;
+                    return EnemyTypes.CheepCheep;
                 case 40:
-                    return EnemyType.Koopa;
+                    return EnemyTypes.Koopa;
                 case 44:
-                    return EnemyType.PiranhaPlant;
+                    return EnemyTypes.PiranhaPlant;
                 case 48:
-                    return EnemyType.Blooper;
+                    return EnemyTypes.Blooper;
                 case 50:
-                    return EnemyType.Lakitu;
+                    return EnemyTypes.Lakitu;
                 case 56:
-                    return EnemyType.HammerBro;
+                    return EnemyTypes.HammerBro;
                 case 61:
-                    return EnemyType.Bowser;
+                    return EnemyTypes.Bowser;
                 case 90:
-                    return EnemyType.BulletBill;
+                    return EnemyTypes.BulletBill;
                 default:
                     return null;
             }

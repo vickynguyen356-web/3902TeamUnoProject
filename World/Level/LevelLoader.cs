@@ -131,13 +131,13 @@ namespace TeamUno.Mario.World
             foreach (EnemySpawnDefinition enemy in definition.Enemies)
             {
                 IEnemy newEnemy;
-                if (enemy.Type == EnemyType.CheepCheep)
+                if (enemy.Type is ICheepCheepEnemyType cheepCheepType)
                 {
                     CheepCheepMovementMode movementMode = enemy.IsUnderwater
                         ? CheepCheepMovementMode.Swimming
                         : CheepCheepMovementMode.Flying;
                     newEnemy = EnemyFactory.Create(
-                        enemy.Type,
+                        cheepCheepType,
                         enemy.Position,
                         enemy.SourceTileId,
                         movementMode);

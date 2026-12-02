@@ -144,7 +144,7 @@ namespace TeamUno.Mario.World
             }
 
             IEnemy newEnemy = EnemyFactory.Create(
-                EnemyType.Koopa,
+                EnemyTypes.Koopa,
                 new Vector2(x, y));
             addEnemy(newEnemy);
             shell.Kill();
