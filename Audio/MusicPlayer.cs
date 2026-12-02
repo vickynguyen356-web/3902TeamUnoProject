@@ -9,23 +9,18 @@ namespace TeamUno.Mario.Audio
 {
     internal class MusicPlayer
     {
-        private readonly Dictionary<string, Song> _songs = new Dictionary<string, Song>();
-        private readonly Dictionary<string, SoundEffect> _effects = new Dictionary<string, SoundEffect>();
-        private readonly ContentManager _content;
+        private readonly ContentCache<Song> _songs;
+        private readonly InterruptPlayer _interrupt;
+        private readonly VolumeFader _fader = new VolumeFader();
         private string _currentTrack;
-        private SoundEffectInstance _interrupt;
-        private enum FadeState { None, Out, In }
-        private const float FadeOutSeconds = 0.4f;
-        private const float FadeInSeconds = 0.6f;
-        private FadeState _fade = FadeState.None;
-        private float _fadeVolume = 1f;
         private string _baseTrack;
         public DeepFryTimer DeepFry { get; }
 
         public MusicPlayer(ContentManager content, DeepFryTimer deepFry)
         {
             ArgumentNullException.ThrowIfNull(deepFry);
-            _content = content;
+            _songs = new ContentCache<Song>(content);
+            _interrupt = new InterruptPlayer(content);
             DeepFry = deepFry;
             MediaPlayer.IsRepeating = true;
             ApplyVolume();
@@ -41,10 +36,8 @@ namespace TeamUno.Mario.Audio
                 return;
             }
 
-            _fade = FadeState.None;
-            _fadeVolume = 1f;
+            _fader.Cancel();
             ApplyVolume();
-
             PlayResolved(trackName, restart);
         }
 
@@ -59,14 +52,14 @@ namespace TeamUno.Mario.Audio
             }
 
             // fall back to the clean track if the fried one isn't made yet
-            Song song = LoadSong(resolved) ?? LoadSong(baseName);
+            Song song = _songs.TryGet(resolved) ?? _songs.TryGet(baseName);
             if (song == null)
             {
                 return;
             }
 
             MediaPlayer.Play(song);
-            if (_interrupt != null)
+            if (_interrupt.IsPlaying)
             {
                 MediaPlayer.Pause(); // star theme still playing, song waits
             }
@@ -77,12 +70,11 @@ namespace TeamUno.Mario.Audio
 
         public void Stop()
         {
-            ClearInterrupt();
+            _interrupt.Stop();
             MediaPlayer.Stop();
             _currentTrack = null;
             _baseTrack = null;
-            _fade = FadeState.None;
-            _fadeVolume = 1f;
+            _fader.Cancel();
             ApplyVolume();
         }
 
@@ -112,44 +104,22 @@ namespace TeamUno.Mario.Audio
 
         public void PlayInterrupt(string name)
         {
-            if (_interrupt != null)
+            if (_interrupt.Start(name))
             {
-                return;
+                MediaPlayer.Pause();
             }
-
-            SoundEffect effect;
-            if (!_effects.TryGetValue(name, out effect))
-            {
-                effect = _content.Load<SoundEffect>(name);
-                _effects[name] = effect;
-            }
-
-            MediaPlayer.Pause();
-            _interrupt = effect.CreateInstance();
-            _interrupt.IsLooped = true;
-            _interrupt.Play();
         }
 
         // stops the theme and resumes the level song where it left off
         public void StopInterrupt()
         {
-            if (_interrupt == null)
+            if (!_interrupt.IsPlaying)
             {
                 return;
             }
 
-            ClearInterrupt();
+            _interrupt.Stop();
             MediaPlayer.Resume();
-        }
-
-        private void ClearInterrupt()
-        {
-            if (_interrupt != null)
-            {
-                _interrupt.Stop();
-                _interrupt.Dispose();
-                _interrupt = null;
-            }
         }
 
         private void OnStageChanged(int stage)
@@ -159,78 +129,38 @@ namespace TeamUno.Mario.Audio
                 return;
             }
 
-            if (_interrupt != null)
+            if (_interrupt.IsPlaying)
             {
                 // star theme is playing, swap silently
                 PlayResolved(_baseTrack, restart: true);
                 return;
             }
 
-            _fade = FadeState.Out;
+            _fader.StartFadeOut();
         }
 
         public void Update(float elapsedSeconds)
         {
-            if (_fade == FadeState.None)
+            if (!_fader.IsActive)
             {
                 return;
             }
 
-            if (_fade == FadeState.Out)
-            {
-                _fadeVolume -= elapsedSeconds / FadeOutSeconds;
-                if (_fadeVolume <= 0f)
-                {
-                    _fadeVolume = 0f;
-                    ApplyVolume();
-                    if (_baseTrack != null)
-                    {
-                        PlayResolved(_baseTrack, restart: true); // swap while silent
-                    }
-                    _fade = FadeState.In;
-                    return;
-                }
-            }
-            else // FadeState.In
-            {
-                _fadeVolume += elapsedSeconds / FadeInSeconds;
-                if (_fadeVolume >= 1f)
-                {
-                    _fadeVolume = 1f;
-                    _fade = FadeState.None;
-                }
-            }
-
+            bool silent = _fader.Update(elapsedSeconds);
             ApplyVolume();
+            if (silent && _baseTrack != null)
+            {
+                PlayResolved(_baseTrack, restart: true); // swap while silent
+            }
         }
 
         private string ResolveTrack(string baseName)
         {
             return DeepFry.Stage == 0 ? baseName : $"{baseName}_fry{DeepFry.Stage}";
         }
-
-        private Song LoadSong(string name)
-        {
-            if (_songs.TryGetValue(name, out Song song))
-            {
-                return song;
-            }
-
-            try
-            {
-                song = _content.Load<Song>(name);
-            }
-            catch (ContentLoadException)
-            {
-                return null; // that version doesn't exist yet
-            }
-
-            _songs[name] = song;
-            return song;
-        }
         private void ApplyVolume()
         {
-            MediaPlayer.Volume = AudioSettings.MusicVolume * _fadeVolume;
+            MediaPlayer.Volume = AudioSettings.MusicVolume * _fader.Volume;
         }
     }
 }
