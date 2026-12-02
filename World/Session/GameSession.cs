@@ -194,6 +194,8 @@ namespace TeamUno.Mario.World
         private void UpdateGameplay(GameTime gameTime, float elapsedSeconds, bool isJumpHeld)
         {
             DeepFry.Update(elapsedSeconds);
+            _music.Update(elapsedSeconds);
+
             _levelElapsedSeconds += elapsedSeconds;
             _timeRemaining = Math.Max(0f, _timeRemaining - elapsedSeconds);
             if (_timeRemaining <= 0f)
@@ -469,6 +471,7 @@ namespace TeamUno.Mario.World
             }
 
             DeepFry.Reset();
+
             Reset(_startingAreaId);
         }
 

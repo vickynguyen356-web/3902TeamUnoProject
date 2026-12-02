@@ -14,7 +14,12 @@ namespace TeamUno.Mario.Audio
         private readonly ContentManager _content;
         private string _currentTrack;
         private SoundEffectInstance _interrupt;
-
+        private enum FadeState { None, Out, In }
+        private const float FadeOutSeconds = 0.4f;
+        private const float FadeInSeconds = 0.6f;
+        private FadeState _fade = FadeState.None;
+        private float _fadeVolume = 1f;
+        private string _baseTrack;
         public DeepFryTimer DeepFry { get; }
 
         public MusicPlayer(ContentManager content, DeepFryTimer deepFry)
@@ -23,7 +28,9 @@ namespace TeamUno.Mario.Audio
             _content = content;
             DeepFry = deepFry;
             MediaPlayer.IsRepeating = true;
-            MediaPlayer.Volume = 0.5f;
+            ApplyVolume();
+            DeepFry.StageChanged += OnStageChanged;
+            AudioSettings.MusicVolumeChanged += ApplyVolume;
         }
 
         public void Play(string trackName, bool restart = false)
@@ -34,27 +41,38 @@ namespace TeamUno.Mario.Audio
                 return;
             }
 
-            // don't restart if the same track is already playing
-            if (!restart && trackName == _currentTrack
+            _fade = FadeState.None;
+            _fadeVolume = 1f;
+            ApplyVolume();
+
+            PlayResolved(trackName, restart);
+        }
+
+        private void PlayResolved(string baseName, bool restart)
+        {
+            string resolved = ResolveTrack(baseName);
+
+            if (!restart && resolved == _currentTrack
                 && (MediaPlayer.State == MediaState.Playing || _interrupt != null))
             {
                 return;
             }
 
-            Song song;
-            if (!_songs.TryGetValue(trackName, out song))
+            // fall back to the clean track if the fried one isn't made yet
+            Song song = LoadSong(resolved) ?? LoadSong(baseName);
+            if (song == null)
             {
-                song = _content.Load<Song>(trackName);
-                _songs[trackName] = song;
+                return;
             }
 
             MediaPlayer.Play(song);
             if (_interrupt != null)
             {
-                MediaPlayer.Pause(); // area's song waits until invincibility ends
+                MediaPlayer.Pause(); // star theme still playing, song waits
             }
 
-            _currentTrack = trackName;
+            _baseTrack = baseName;
+            _currentTrack = resolved;
         }
 
         public void Stop()
@@ -62,6 +80,10 @@ namespace TeamUno.Mario.Audio
             ClearInterrupt();
             MediaPlayer.Stop();
             _currentTrack = null;
+            _baseTrack = null;
+            _fade = FadeState.None;
+            _fadeVolume = 1f;
+            ApplyVolume();
         }
 
         public void Pause()
@@ -128,6 +150,87 @@ namespace TeamUno.Mario.Audio
                 _interrupt.Dispose();
                 _interrupt = null;
             }
+        }
+
+        private void OnStageChanged(int stage)
+        {
+            if (_baseTrack == null)
+            {
+                return;
+            }
+
+            if (_interrupt != null)
+            {
+                // star theme is playing, swap silently
+                PlayResolved(_baseTrack, restart: true);
+                return;
+            }
+
+            _fade = FadeState.Out;
+        }
+
+        public void Update(float elapsedSeconds)
+        {
+            if (_fade == FadeState.None)
+            {
+                return;
+            }
+
+            if (_fade == FadeState.Out)
+            {
+                _fadeVolume -= elapsedSeconds / FadeOutSeconds;
+                if (_fadeVolume <= 0f)
+                {
+                    _fadeVolume = 0f;
+                    ApplyVolume();
+                    if (_baseTrack != null)
+                    {
+                        PlayResolved(_baseTrack, restart: true); // swap while silent
+                    }
+                    _fade = FadeState.In;
+                    return;
+                }
+            }
+            else // FadeState.In
+            {
+                _fadeVolume += elapsedSeconds / FadeInSeconds;
+                if (_fadeVolume >= 1f)
+                {
+                    _fadeVolume = 1f;
+                    _fade = FadeState.None;
+                }
+            }
+
+            ApplyVolume();
+        }
+
+        private string ResolveTrack(string baseName)
+        {
+            return DeepFry.Stage == 0 ? baseName : $"{baseName}_fry{DeepFry.Stage}";
+        }
+
+        private Song LoadSong(string name)
+        {
+            if (_songs.TryGetValue(name, out Song song))
+            {
+                return song;
+            }
+
+            try
+            {
+                song = _content.Load<Song>(name);
+            }
+            catch (ContentLoadException)
+            {
+                return null; // that version doesn't exist yet
+            }
+
+            _songs[name] = song;
+            return song;
+        }
+        private void ApplyVolume()
+        {
+            MediaPlayer.Volume = AudioSettings.MusicVolume * _fadeVolume;
         }
     }
 }

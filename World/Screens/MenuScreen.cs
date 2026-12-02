@@ -408,8 +408,7 @@ namespace TeamUno.Mario.World
             float step = 0.1f * direction;
             if (_selected == 0)
             {
-                MediaPlayer.Volume = Microsoft.Xna.Framework.MathHelper.Clamp(
-                    MediaPlayer.Volume + step, 0f, 1f);
+                AudioSettings.MusicVolume += step;
             }
             else if (_selected == 1)
             {
@@ -523,7 +522,7 @@ namespace TeamUno.Mario.World
                     lines.Add("Back");
                     break;
                 case Page.Volume:
-                    lines.Add("Music: " + (int)(MediaPlayer.Volume * 100) + "%");
+                    lines.Add("Music: " + (int)Math.Round(AudioSettings.MusicVolume * 100) + "%");
                     lines.Add("Effects: " + (int)(SoundEffect.MasterVolume * 100) + "%");
                     lines.Add("Back");
                     break;
