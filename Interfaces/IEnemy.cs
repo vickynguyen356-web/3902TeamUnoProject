@@ -7,6 +7,7 @@ namespace TeamUno.Mario.Interfaces
     {
         bool IsDead { get; }
         bool CollidesWithBlocks { get; }
+        bool CanChangeDirectionOnEnemyCollision { get; }
         Rectangle CollisionBounds { get; }
         Vector2 Position { get; set; }
         Vector2 Velocity { get; set; }

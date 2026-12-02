@@ -9,9 +9,9 @@ namespace TeamUno.Mario.Collision.Handlers
     {
         public void Handle(IItem item, IBlock block, CollisionInfo info)
         {
-            if (item.IsExpired || block.IsDeleted || (item.Type != ItemType.Mushroom
-                && item.Type != ItemType.FireFlowerMushroom
-                && item.Type != ItemType.OneUpMushroom && item.Type != ItemType.Star))
+            if (item.IsExpired || block.IsDeleted
+                || !(item is Mushroom || item is FireFlowerMushroom
+                    || item is OneUpMushroom || item is Star))
             {
                 return;
             }
@@ -45,7 +45,7 @@ namespace TeamUno.Mario.Collision.Handlers
                     }
                     position.Y = blockBounds.Top - itemBounds.Height;
                     // stars bounce while mushrooms stay on the surface
-                    velocity.Y = item.Type == ItemType.Star ? -Star.BounceSpeed : 0f;
+                    velocity.Y = item is Star ? -Star.BounceSpeed : 0f;
                     break;
                 case CollisionSide.Top:
                     if (velocity.Y >= 0f || block.Type == BlockType.Platform)

@@ -15,15 +15,6 @@ namespace TeamUno.Mario.Entities.Items
         // stores remaining lifetime of this coin
         private float _timer = DisplayTime;
 
-        // overrides inherited Type to identify the item --> block coin
-        public override ItemType Type
-        {
-            get
-            {
-                return ItemType.BlockCoin;
-            }
-        }
-
         // runs when a BlockCoin is created. passes its position, sprite, and block coin animation to Item constructor
         public BlockCoin(Vector2 position, ISprite sprite)
             : base(position, sprite, ItemSpriteFactory.CreateBlockCoinAnimation())

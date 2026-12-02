@@ -9,11 +9,6 @@ namespace TeamUno.Mario.Entities.Items
         private const float Gravity = 1500f;
         public const float BounceSpeed = 450f;
 
-        public override ItemType Type
-        {
-            get { return ItemType.Star; }
-        }
-
         public Star(Vector2 position, ISprite sprite)
             : base(position, sprite, ItemSpriteFactory.CreateStarAnimation())
         {

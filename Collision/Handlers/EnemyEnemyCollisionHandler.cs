@@ -1,5 +1,4 @@
 using Microsoft.Xna.Framework;
-using TeamUno.Mario.Entities.Enemies;
 using TeamUno.Mario.Interfaces;
 
 namespace TeamUno.Mario.Collision.Handlers
@@ -8,9 +7,9 @@ namespace TeamUno.Mario.Collision.Handlers
     {
         public void Handle(IEnemy firstEnemy, IEnemy secondEnemy, CollisionInfo info)
         {
-            bool firstCanTurn = firstEnemy is Goomba || firstEnemy is Koopa || firstEnemy is HammerBro;
-            bool secondCanTurn = secondEnemy is Goomba || secondEnemy is Koopa || secondEnemy is HammerBro;
-            if (firstEnemy.IsDead || secondEnemy.IsDead || !firstCanTurn || !secondCanTurn)
+            if (firstEnemy.IsDead || secondEnemy.IsDead
+                || !firstEnemy.CanChangeDirectionOnEnemyCollision
+                || !secondEnemy.CanChangeDirectionOnEnemyCollision)
             {
                 return;
             }

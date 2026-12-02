@@ -45,6 +45,11 @@ namespace TeamUno.Mario.Entities.Enemies
             }
         }
 
+        public override bool CanChangeDirectionOnEnemyCollision
+        {
+            get { return true; }
+        }
+
         public HammerBro(ISprite sprite, Vector2 position)
             : base(sprite, position)
         {

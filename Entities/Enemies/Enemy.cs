@@ -96,6 +96,11 @@ namespace TeamUno.Mario.Entities.Enemies
             get { return true; }
         }
 
+        public virtual bool CanChangeDirectionOnEnemyCollision
+        {
+            get { return false; }
+        }
+
         Vector2 IEnemy.Velocity
         {
             get

@@ -34,6 +34,11 @@ namespace TeamUno.Mario.Entities.Enemies
             }
         }
 
+        public override bool CanChangeDirectionOnEnemyCollision
+        {
+            get { return true; }
+        }
+
         protected override bool TurnsAtLedges
         {
             get

@@ -36,11 +36,6 @@ namespace TeamUno.Mario.Entities.Items
             }
         }
 
-        public abstract ItemType Type
-        {
-            get;
-        }
-
         // this class can change the position.
         public Vector2 Position
         {

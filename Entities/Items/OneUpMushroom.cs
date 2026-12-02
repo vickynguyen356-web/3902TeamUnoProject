@@ -9,14 +9,6 @@ namespace TeamUno.Mario.Entities.Items
         private const float MoveSpeed = 60f;
         private const float Gravity = 1500f;
 
-        public override ItemType Type
-        {
-            get
-            {
-                return ItemType.OneUpMushroom;
-            }
-        }
-
         public OneUpMushroom(Vector2 position, ISprite sprite)
             : base(position, sprite, ItemSpriteFactory.CreateOneUpMushroomAnimation())
             // the Item constructor sets up position, sprite, and animation
