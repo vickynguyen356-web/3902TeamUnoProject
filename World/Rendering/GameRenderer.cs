@@ -11,26 +11,57 @@ namespace TeamUno.Mario.World
     internal class GameRenderer : IDisposable
     {
         private const float UnderwaterOpacity = 0.82f;
+        private const float EmojiLifetimeSeconds = 2.8f;
+        private const int MaximumVisibleEmojis = 4;
+        private const int EmojiSpriteSheetColumns = 4;
+        private const int EmojiSpriteSheetRows = 3;
+        private const int EmojiDisplayWidth = 104;
+        private const int EmojiDisplayHeight = 100;
 
         private readonly Texture2D _titleBackgroundTexture;
         private readonly Texture2D _blockTexture;
         private readonly Texture2D _tileSheetTexture;
+        private readonly Texture2D _emojiSpriteSheet;
         private readonly Texture2D _pixel;
+        private readonly GraphicsDevice _graphicsDevice;
         private readonly Effect _worldVisualEffect;
+        private readonly Random _random = new Random();
+        private readonly List<ScreenEmoji> _screenEmojis = new List<ScreenEmoji>();
+        private RenderTarget2D _worldRenderTarget;
+        private float _lastEmojiElapsedSeconds;
+        private float _emojiSpawnElapsedSeconds;
+        private bool _emojiOverlayActive;
+
+        private sealed class ScreenEmoji
+        {
+            public Vector2 Position { get; }
+            public int Type { get; }
+            public float Age { get; set; }
+
+            public ScreenEmoji(Vector2 position, int type)
+            {
+                Position = position;
+                Type = type;
+            }
+        }
 
         public GameRenderer(
             GraphicsDevice graphicsDevice,
             Texture2D titleBackgroundTexture,
             Texture2D blockTexture,
             Texture2D tileSheetTexture,
+            Texture2D emojiSpriteSheet,
             Effect worldVisualEffect)
         {
             ArgumentNullException.ThrowIfNull(graphicsDevice);
+            ArgumentNullException.ThrowIfNull(emojiSpriteSheet);
             ArgumentNullException.ThrowIfNull(worldVisualEffect);
 
+            _graphicsDevice = graphicsDevice;
             _titleBackgroundTexture = titleBackgroundTexture;
             _blockTexture = blockTexture;
             _tileSheetTexture = tileSheetTexture;
+            _emojiSpriteSheet = emojiSpriteSheet;
             _worldVisualEffect = worldVisualEffect;
             _pixel = new Texture2D(graphicsDevice, 1, 1);
             _pixel.SetData(new Color[] { Color.White });
@@ -43,6 +74,7 @@ namespace TeamUno.Mario.World
             SpriteFont font,
             Rectangle viewport)
         {
+            UpdateEmojiOverlays(session, viewport);
             spriteBatch.Begin(samplerState: SamplerState.PointClamp);
             DrawBackground(
                 spriteBatch,
@@ -53,6 +85,38 @@ namespace TeamUno.Mario.World
 
             if (session.State != GameSessionState.Title)
             {
+                if (session.DeepFry.Intensity > 0f)
+                {
+                    DrawWorldWithScreenEffects(spriteBatch, session, viewport);
+                }
+                else
+                {
+                    SetWorldEffectParameters(session, viewport, 0f);
+                    spriteBatch.Begin(
+                        samplerState: SamplerState.PointClamp,
+                        transformMatrix: GetWorldTransform(session),
+                        effect: _worldVisualEffect);
+                    DrawWorld(spriteBatch, session, viewport);
+                    spriteBatch.End();
+                }
+            }
+
+            spriteBatch.Begin(samplerState: SamplerState.PointClamp);
+            DrawHud(spriteBatch, session, menu, font, viewport);
+            DrawTransitionOverlay(spriteBatch, session, viewport);
+            spriteBatch.End();
+        }
+
+        private void DrawWorldWithScreenEffects(
+            SpriteBatch spriteBatch,
+            GameSession session,
+            Rectangle viewport)
+        {
+            EnsureRenderTarget(viewport.Width, viewport.Height);
+            _graphicsDevice.SetRenderTarget(_worldRenderTarget);
+            try
+            {
+                _graphicsDevice.Clear(session.BackgroundColor);
                 SetWorldEffectParameters(session, viewport, 0f);
                 spriteBatch.Begin(
                     samplerState: SamplerState.PointClamp,
@@ -61,11 +125,37 @@ namespace TeamUno.Mario.World
                 DrawWorld(spriteBatch, session, viewport);
                 spriteBatch.End();
             }
+            finally
+            {
+                _graphicsDevice.SetRenderTarget(null);
+            }
 
-            spriteBatch.Begin(samplerState: SamplerState.PointClamp);
-            DrawHud(spriteBatch, session, menu, font, viewport);
-            DrawTransitionOverlay(spriteBatch, session, viewport);
+            SetScreenEffectParameters(session, viewport);
+            spriteBatch.Begin(
+                samplerState: SamplerState.PointClamp,
+                effect: _worldVisualEffect);
+            spriteBatch.Draw(_worldRenderTarget, viewport, Color.White);
             spriteBatch.End();
+            _worldVisualEffect.Parameters["ScreenPass"].SetValue(0f);
+        }
+
+        private void EnsureRenderTarget(int width, int height)
+        {
+            if (_worldRenderTarget != null
+                && _worldRenderTarget.Width == width
+                && _worldRenderTarget.Height == height)
+            {
+                return;
+            }
+
+            _worldRenderTarget?.Dispose();
+            _worldRenderTarget = new RenderTarget2D(
+                _graphicsDevice,
+                width,
+                height,
+                false,
+                SurfaceFormat.Color,
+                DepthFormat.None);
         }
 
         private void DrawBackground(
@@ -174,6 +264,11 @@ namespace TeamUno.Mario.World
             _worldVisualEffect.Parameters["TintColor"].SetValue(new Vector3(1f, 0.55f, 0.25f));
             _worldVisualEffect.Parameters["BlockEffect"].SetValue(blockEffect);
             _worldVisualEffect.Parameters["TimeSeconds"].SetValue(session.DeepFry.ElapsedSeconds);
+            _worldVisualEffect.Parameters["ScreenPass"].SetValue(0f);
+            _worldVisualEffect.Parameters["FisheyeIntensity"].SetValue(0f);
+            _worldVisualEffect.Parameters["BlurIntensity"].SetValue(0f);
+            _worldVisualEffect.Parameters["ViewportSize"].SetValue(
+                new Vector2(viewport.Width, viewport.Height));
             Matrix projection = Matrix.CreateOrthographicOffCenter(
                 0f,
                 viewport.Width,
@@ -183,6 +278,27 @@ namespace TeamUno.Mario.World
                 -1f);
             _worldVisualEffect.Parameters["MatrixTransform"].SetValue(
                 GetWorldTransform(session) * projection);
+        }
+
+        private void SetScreenEffectParameters(GameSession session, Rectangle viewport)
+        {
+            _worldVisualEffect.Parameters["Intensity"].SetValue(0f);
+            _worldVisualEffect.Parameters["TintColor"].SetValue(new Vector3(1f, 1f, 1f));
+            _worldVisualEffect.Parameters["BlockEffect"].SetValue(0f);
+            _worldVisualEffect.Parameters["TimeSeconds"].SetValue(session.DeepFry.ElapsedSeconds);
+            _worldVisualEffect.Parameters["ScreenPass"].SetValue(1f);
+            _worldVisualEffect.Parameters["FisheyeIntensity"].SetValue(session.DeepFry.Intensity);
+            _worldVisualEffect.Parameters["BlurIntensity"].SetValue(session.DeepFry.Intensity);
+            _worldVisualEffect.Parameters["ViewportSize"].SetValue(
+                new Vector2(viewport.Width, viewport.Height));
+            _worldVisualEffect.Parameters["MatrixTransform"].SetValue(
+                Matrix.CreateOrthographicOffCenter(
+                    0f,
+                    viewport.Width,
+                    viewport.Height,
+                    0f,
+                    0f,
+                    -1f));
         }
 
         private static Matrix GetWorldTransform(GameSession session)
@@ -260,6 +376,7 @@ namespace TeamUno.Mario.World
             }
 
             DrawFloatingTexts(spriteBatch, font, session, viewport);
+            DrawEmojiOverlays(spriteBatch);
 
             if (session.State == GameSessionState.Menu)
             {
@@ -362,6 +479,99 @@ namespace TeamUno.Mario.World
                     FloatingTextScale,
                     SpriteEffects.None,
                     0f);
+            }
+        }
+
+        private void UpdateEmojiOverlays(GameSession session, Rectangle viewport)
+        {
+            float intensity = session.DeepFry.Intensity;
+            if (session.State != GameSessionState.Playing || intensity <= 0f)
+            {
+                _screenEmojis.Clear();
+                _emojiSpawnElapsedSeconds = 0f;
+                _emojiOverlayActive = false;
+                _lastEmojiElapsedSeconds = session.DeepFry.ElapsedSeconds;
+                return;
+            }
+
+            float elapsedSeconds = Math.Max(
+                0f,
+                session.DeepFry.ElapsedSeconds - _lastEmojiElapsedSeconds);
+            _lastEmojiElapsedSeconds = session.DeepFry.ElapsedSeconds;
+            if (!_emojiOverlayActive)
+            {
+                SpawnEmoji(viewport);
+                _emojiOverlayActive = true;
+            }
+
+            _emojiSpawnElapsedSeconds += elapsedSeconds;
+            float spawnInterval = 2.5f - intensity;
+            while (_emojiSpawnElapsedSeconds >= spawnInterval)
+            {
+                _emojiSpawnElapsedSeconds -= spawnInterval;
+                SpawnEmoji(viewport);
+            }
+
+            for (int index = _screenEmojis.Count - 1; index >= 0; index--)
+            {
+                ScreenEmoji emoji = _screenEmojis[index];
+                emoji.Age += elapsedSeconds;
+                if (emoji.Age >= EmojiLifetimeSeconds)
+                {
+                    _screenEmojis.RemoveAt(index);
+                }
+            }
+        }
+
+#pragma warning disable CA5394 // Cosmetic screen placement does not require cryptographic randomness.
+        private void SpawnEmoji(Rectangle viewport)
+        {
+            if (_screenEmojis.Count >= MaximumVisibleEmojis)
+            {
+                return;
+            }
+
+            int minimumX = viewport.Left + 24;
+            int maximumX = Math.Max(minimumX, viewport.Right - EmojiDisplayWidth - 24);
+            int minimumY = viewport.Top + 100;
+            int maximumY = Math.Max(minimumY, viewport.Bottom - EmojiDisplayHeight - 24);
+            int x = _random.Next(minimumX, maximumX + 1);
+            int y = _random.Next(minimumY, maximumY + 1);
+            _screenEmojis.Add(new ScreenEmoji(
+                new Vector2(x, y),
+                _random.Next(EmojiSpriteSheetColumns * EmojiSpriteSheetRows)));
+        }
+#pragma warning restore CA5394
+
+        private void DrawEmojiOverlays(SpriteBatch spriteBatch)
+        {
+            foreach (ScreenEmoji emoji in _screenEmojis)
+            {
+                float fadeIn = Math.Clamp(emoji.Age / 0.2f, 0f, 1f);
+                float fadeOut = Math.Clamp(
+                    (EmojiLifetimeSeconds - emoji.Age) / 0.45f,
+                    0f,
+                    1f);
+                float opacity = fadeIn * fadeOut * 0.88f;
+                Vector2 position = emoji.Position
+                    + new Vector2((float)Math.Sin(emoji.Age * 3f) * 3f, -emoji.Age * 8f);
+                int sourceWidth = _emojiSpriteSheet.Width / EmojiSpriteSheetColumns;
+                int sourceHeight = _emojiSpriteSheet.Height / EmojiSpriteSheetRows;
+                Rectangle source = new Rectangle(
+                    (emoji.Type % EmojiSpriteSheetColumns) * sourceWidth,
+                    (emoji.Type / EmojiSpriteSheetColumns) * sourceHeight,
+                    sourceWidth,
+                    sourceHeight);
+                Rectangle destination = new Rectangle(
+                    (int)position.X,
+                    (int)position.Y,
+                    EmojiDisplayWidth,
+                    EmojiDisplayHeight);
+                spriteBatch.Draw(
+                    _emojiSpriteSheet,
+                    destination,
+                    source,
+                    Color.White * opacity);
             }
         }
 
@@ -573,6 +783,7 @@ namespace TeamUno.Mario.World
         public void Dispose()
         {
             _pixel?.Dispose();
+            _worldRenderTarget?.Dispose();
         }
     }
 }

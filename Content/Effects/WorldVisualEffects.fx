@@ -13,6 +13,10 @@ float Intensity;
 float3 TintColor;
 float BlockEffect;
 float TimeSeconds;
+float ScreenPass;
+float FisheyeIntensity;
+float BlurIntensity;
+float2 ViewportSize;
 
 sampler TextureSampler = sampler_state
 {
@@ -58,9 +62,18 @@ VertexShaderOutput VertexShaderFunction(VertexShaderInput input)
 
 float4 PixelShaderFunction(PixelShaderInput input) : COLOR0
 {
+    float screenPass = saturate(ScreenPass);
     float effectStrength = pow(saturate(Intensity), 0.7);
     float blockAmount = saturate(BlockEffect);
     float2 textureCoordinate = input.TextureCoordinate;
+    float2 centeredCoordinate = textureCoordinate - float2(0.5, 0.5);
+    float radiusSquared = dot(centeredCoordinate, centeredCoordinate);
+    float2 fisheyeCoordinate = float2(0.5, 0.5)
+        + centeredCoordinate * (1.0 + saturate(FisheyeIntensity) * 0.85 * radiusSquared);
+    textureCoordinate = lerp(textureCoordinate, fisheyeCoordinate, screenPass);
+
+    float blurStrength = saturate(BlurIntensity) * screenPass;
+    float2 blurOffset = 2.0 * blurStrength / max(ViewportSize, float2(1.0, 1.0));
     float2 textureDerivative = max(
         abs(ddx(textureCoordinate)),
         abs(ddy(textureCoordinate)));
@@ -73,7 +86,19 @@ float4 PixelShaderFunction(PixelShaderInput input) : COLOR0
     float2 pixelatedCoordinate =
         (floor(textureCoordinate / pixelStep) + 0.5) * pixelStep;
     textureCoordinate = lerp(textureCoordinate, pixelatedCoordinate, blockAmount);
-    float4 sourceColor = tex2D(TextureSampler, textureCoordinate);
+    float4 sourceColor = tex2D(TextureSampler, textureCoordinate) * 0.4;
+    sourceColor += tex2D(
+        TextureSampler,
+        textureCoordinate + float2(blurOffset.x, 0.0)) * 0.15;
+    sourceColor += tex2D(
+        TextureSampler,
+        textureCoordinate - float2(blurOffset.x, 0.0)) * 0.15;
+    sourceColor += tex2D(
+        TextureSampler,
+        textureCoordinate + float2(0.0, blurOffset.y)) * 0.15;
+    sourceColor += tex2D(
+        TextureSampler,
+        textureCoordinate - float2(0.0, blurOffset.y)) * 0.15;
     float luminance = dot(sourceColor.rgb, float3(0.299, 0.587, 0.114));
     float saturation = 1.0 + effectStrength * 0.65;
     float3 saturatedColor = lerp(luminance.xxx, sourceColor.rgb, saturation);
@@ -81,7 +106,14 @@ float4 PixelShaderFunction(PixelShaderInput input) : COLOR0
         saturatedColor,
         saturatedColor * TintColor,
         effectStrength * 0.82);
-    return float4(tintedColor * input.Color.rgb, sourceColor.a * input.Color.a);
+    float insideView = step(0.0, textureCoordinate.x)
+        * step(textureCoordinate.x, 1.0)
+        * step(0.0, textureCoordinate.y)
+        * step(textureCoordinate.y, 1.0);
+    float coverage = lerp(1.0, insideView, screenPass);
+    return float4(
+        tintedColor * input.Color.rgb,
+        sourceColor.a * input.Color.a * coverage);
 }
 
 technique WorldVisualEffects

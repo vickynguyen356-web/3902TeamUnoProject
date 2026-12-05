@@ -58,6 +58,7 @@ namespace TeamUno.Mario
             Texture2D titleBackgroundTexture = Content.Load<Texture2D>("super-mario-bros-bg");
             Texture2D blockTexture = Content.Load<Texture2D>("Sprites/bricksobstacles");
             Texture2D tileSheetTexture = Content.Load<Texture2D>("Sprites/BlockTileSheet");
+            Texture2D emojiSpriteSheet = Content.Load<Texture2D>("Sprites/marioemojisspritesheet");
 
             ProjectileFactory.Initialize(enemyTexture, itemTexture);
             EnemyFactory.Initialize(enemyTexture, tileSheetTexture, enemyIdTexture);
@@ -91,6 +92,7 @@ namespace TeamUno.Mario
                 titleBackgroundTexture,
                 blockTexture,
                 tileSheetTexture,
+                emojiSpriteSheet,
                 Content.Load<Effect>("Effects/WorldVisualEffects"));
         }
 
