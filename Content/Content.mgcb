@@ -361,3 +361,10 @@
 /processorParam:TextureFormat=Color
 /processorParam:Version=3.8.6.0
 /build:Sprites/BlockTileSheet.png
+
+#begin Effects/WorldVisualEffects.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/processorParam:DebugMode=Auto
+/processorParam:Profile=Reach
+/build:Effects/WorldVisualEffects.fx

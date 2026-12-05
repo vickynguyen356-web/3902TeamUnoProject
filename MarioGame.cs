@@ -87,7 +87,11 @@ namespace TeamUno.Mario
             _gamepadController = new GamepadController(player, _gameSession);
             _menu = new MenuScreen(_gameSession, bindings, _gameSession.AreaIds);
             _gameRenderer = new GameRenderer(
-                GraphicsDevice, titleBackgroundTexture, blockTexture, tileSheetTexture);
+                GraphicsDevice,
+                titleBackgroundTexture,
+                blockTexture,
+                tileSheetTexture,
+                Content.Load<Effect>("Effects/WorldVisualEffects"));
         }
 
         protected override void Update(GameTime gameTime)

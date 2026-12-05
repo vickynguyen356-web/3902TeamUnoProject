@@ -8,6 +8,25 @@ namespace TeamUno.Mario.World
         public const float StageTwoStartSeconds = 120f;
         public const float StageThreeStartSeconds = 180f;
 
+        private static float _effectsStartDelaySeconds = 10f;
+
+        public static float EffectsStartDelaySeconds
+        {
+            get
+            {
+                return _effectsStartDelaySeconds;
+            }
+            set
+            {
+                if (!float.IsFinite(value) || value < 0f)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(value));
+                }
+
+                _effectsStartDelaySeconds = value;
+            }
+        }
+
         public float ElapsedSeconds { get; private set; }
         public int Stage { get; private set; }
         public event Action<int> StageChanged;
@@ -16,8 +35,11 @@ namespace TeamUno.Mario.World
         {
             get
             {
-                float duration = StageThreeStartSeconds - StageOneStartSeconds;
-                return Math.Clamp((ElapsedSeconds - StageOneStartSeconds) / duration, 0f, 1f);
+                float duration = Math.Max(1f, StageThreeStartSeconds - EffectsStartDelaySeconds);
+                return Math.Clamp(
+                    (ElapsedSeconds - EffectsStartDelaySeconds) / duration,
+                    0f,
+                    1f);
             }
         }
 

@@ -16,16 +16,22 @@ namespace TeamUno.Mario.World
         private readonly Texture2D _blockTexture;
         private readonly Texture2D _tileSheetTexture;
         private readonly Texture2D _pixel;
+        private readonly Effect _worldVisualEffect;
 
         public GameRenderer(
             GraphicsDevice graphicsDevice,
             Texture2D titleBackgroundTexture,
             Texture2D blockTexture,
-            Texture2D tileSheetTexture)
+            Texture2D tileSheetTexture,
+            Effect worldVisualEffect)
         {
+            ArgumentNullException.ThrowIfNull(graphicsDevice);
+            ArgumentNullException.ThrowIfNull(worldVisualEffect);
+
             _titleBackgroundTexture = titleBackgroundTexture;
             _blockTexture = blockTexture;
             _tileSheetTexture = tileSheetTexture;
+            _worldVisualEffect = worldVisualEffect;
             _pixel = new Texture2D(graphicsDevice, 1, 1);
             _pixel.SetData(new Color[] { Color.White });
         }
@@ -47,7 +53,11 @@ namespace TeamUno.Mario.World
 
             if (session.State != GameSessionState.Title)
             {
-                spriteBatch.Begin(samplerState: SamplerState.PointClamp, transformMatrix: session.Camera.Transform);
+                SetWorldEffectParameters(session, viewport, 0f);
+                spriteBatch.Begin(
+                    samplerState: SamplerState.PointClamp,
+                    transformMatrix: session.Camera.Transform,
+                    effect: _worldVisualEffect);
                 DrawWorld(spriteBatch, session, viewport);
                 spriteBatch.End();
             }
@@ -103,6 +113,12 @@ namespace TeamUno.Mario.World
                 cameraLeft,
                 viewport.Width);
 
+            spriteBatch.End();
+            SetWorldEffectParameters(session, viewport, session.DeepFry.Intensity);
+            spriteBatch.Begin(
+                samplerState: SamplerState.PointClamp,
+                transformMatrix: session.Camera.Transform,
+                effect: _worldVisualEffect);
             foreach (IBlock block in session.Level.Blocks)
             {
                 if (block.Type == BlockType.Flag)
@@ -118,7 +134,13 @@ namespace TeamUno.Mario.World
                     block.Draw(spriteBatch, _blockTexture, _tileSheetTexture);
                 }
             }
+            spriteBatch.End();
 
+            SetWorldEffectParameters(session, viewport, 0f);
+            spriteBatch.Begin(
+                samplerState: SamplerState.PointClamp,
+                transformMatrix: session.Camera.Transform,
+                effect: _worldVisualEffect);
             foreach (IEnemy enemy in session.Level.Enemies)
             {
                 enemy.Draw(spriteBatch);
@@ -141,6 +163,26 @@ namespace TeamUno.Mario.World
                 session.Level.Definition.AboveForegroundTiles,
                 cameraLeft,
                 viewport.Width);
+        }
+
+        private void SetWorldEffectParameters(
+            GameSession session,
+            Rectangle viewport,
+            float blockEffect)
+        {
+            _worldVisualEffect.Parameters["Intensity"].SetValue(session.DeepFry.Intensity);
+            _worldVisualEffect.Parameters["TintColor"].SetValue(new Vector3(1f, 0.55f, 0.25f));
+            _worldVisualEffect.Parameters["BlockEffect"].SetValue(blockEffect);
+            _worldVisualEffect.Parameters["TimeSeconds"].SetValue(session.DeepFry.ElapsedSeconds);
+            Matrix projection = Matrix.CreateOrthographicOffCenter(
+                0f,
+                viewport.Width,
+                viewport.Height,
+                0f,
+                0f,
+                -1f);
+            _worldVisualEffect.Parameters["MatrixTransform"].SetValue(
+                session.Camera.Transform * projection);
         }
 
         private void DrawTiles(
@@ -517,7 +559,6 @@ namespace TeamUno.Mario.World
         // clean up _pixel
         public void Dispose()
         {
-            // makes sure pixel isn't null before disposing if never initialized
             _pixel?.Dispose();
         }
     }
