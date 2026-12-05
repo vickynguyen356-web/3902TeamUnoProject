@@ -56,7 +56,7 @@ namespace TeamUno.Mario.World
                 SetWorldEffectParameters(session, viewport, 0f);
                 spriteBatch.Begin(
                     samplerState: SamplerState.PointClamp,
-                    transformMatrix: session.Camera.Transform,
+                    transformMatrix: GetWorldTransform(session),
                     effect: _worldVisualEffect);
                 DrawWorld(spriteBatch, session, viewport);
                 spriteBatch.End();
@@ -117,7 +117,7 @@ namespace TeamUno.Mario.World
             SetWorldEffectParameters(session, viewport, session.DeepFry.Intensity);
             spriteBatch.Begin(
                 samplerState: SamplerState.PointClamp,
-                transformMatrix: session.Camera.Transform,
+                transformMatrix: GetWorldTransform(session),
                 effect: _worldVisualEffect);
             foreach (IBlock block in session.Level.Blocks)
             {
@@ -139,7 +139,7 @@ namespace TeamUno.Mario.World
             SetWorldEffectParameters(session, viewport, 0f);
             spriteBatch.Begin(
                 samplerState: SamplerState.PointClamp,
-                transformMatrix: session.Camera.Transform,
+                transformMatrix: GetWorldTransform(session),
                 effect: _worldVisualEffect);
             foreach (IEnemy enemy in session.Level.Enemies)
             {
@@ -182,7 +182,20 @@ namespace TeamUno.Mario.World
                 0f,
                 -1f);
             _worldVisualEffect.Parameters["MatrixTransform"].SetValue(
-                session.Camera.Transform * projection);
+                GetWorldTransform(session) * projection);
+        }
+
+        private static Matrix GetWorldTransform(GameSession session)
+        {
+            float intensity = session.DeepFry.Intensity;
+            float elapsedSeconds = session.DeepFry.ElapsedSeconds;
+            Vector2 cameraPosition = session.Camera.Position;
+            float horizontalOffset = (float)Math.Sin(elapsedSeconds * 2.4f) * intensity * 20f;
+            float verticalOffset = (float)Math.Sin(elapsedSeconds * 1.7f) * intensity * 12f;
+            return Matrix.CreateTranslation(
+                -cameraPosition.X + horizontalOffset,
+                -cameraPosition.Y + verticalOffset,
+                0f);
         }
 
         private void DrawTiles(
