@@ -21,6 +21,8 @@ namespace TeamUno.Mario
         private readonly IReadOnlyDictionary<string, LevelDefinition> _areas;
         private readonly GraphicsDeviceManager _graphicsDeviceManager;
         private SpriteBatch _spriteBatch;
+        private Texture2D _goombaMushroomTexture;
+        private Texture2D _slowFireFlowerTexture;
         private SpriteFont _font;
         private GameSession _gameSession;
         private GameRenderer _gameRenderer;
@@ -61,7 +63,9 @@ namespace TeamUno.Mario
 
             ProjectileFactory.Initialize(enemyTexture, itemTexture);
             EnemyFactory.Initialize(enemyTexture, tileSheetTexture, enemyIdTexture);
-            ItemFactory.Initialize(itemTexture);
+            _goombaMushroomTexture = ItemSpriteFactory.CreateGoombaMushroomTexture(itemTexture);
+            _slowFireFlowerTexture = ItemSpriteFactory.CreateSlowFireFlowerTexture(itemTexture);
+            ItemFactory.Initialize(itemTexture, _goombaMushroomTexture, _slowFireFlowerTexture);
             DeepFryTimer deepFry = new DeepFryTimer();
             SoundPlayer.Initialize(Content, deepFry);
 
@@ -175,6 +179,8 @@ namespace TeamUno.Mario
         protected override void UnloadContent()
         {
             _spriteBatch.Dispose();
+            _goombaMushroomTexture?.Dispose();
+            _slowFireFlowerTexture?.Dispose();
             _gameRenderer?.Dispose(); // clean up the game renderer: its pixel texture, ? incase it was never initialized
             base.UnloadContent();
         }

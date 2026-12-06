@@ -23,7 +23,33 @@ namespace TeamUno.Mario.Collision.Handlers
                 return;
             }
 
-            if (item is Mushroom || item is FireFlowerMushroom)
+            if (item is DecoyCoin decoy && !decoy.CanBeCollected)
+            {
+                return;
+            }
+
+            if (item is SwimMushroom)
+            {
+                player.StartItemSwimming();
+                SoundPlayer.Play("Audio/SoundEffects/pipepowerdown");
+            }
+            else if (item is LifeLossMushroom)
+            {
+                if (_progress.TryLoseLifeFromItem())
+                {
+                    SoundPlayer.Play("Audio/SoundEffects/pipepowerdown");
+                    if (_progress.Lives == 0)
+                    {
+                        player.DieFromFall();
+                    }
+                }
+            }
+            else if (item is SlowFireFlower)
+            {
+                player.StartItemSlowdown();
+                SoundPlayer.Play("Audio/SoundEffects/pipepowerdown");
+            }
+            else if (item is Mushroom || item is FireFlowerMushroom)
             {
                 _progress.AddScore(1000);
                 if (player.IsSmall)

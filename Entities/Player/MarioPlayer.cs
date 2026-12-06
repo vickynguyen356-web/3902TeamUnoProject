@@ -12,6 +12,9 @@ namespace TeamUno.Mario.Entities.Player
         public const int StandingHeight = 96;
         private const float DamageInvulnerabilityDurationSeconds = 2.5f;
         private const float SwimAcceleration = 700f;
+        private const float SwimItemDurationSeconds = 10f;
+        private const float SlowItemDurationSeconds = 5f;
+        private const float SlowItemSpeedMultiplier = 0.5f;
         private const float MaximumSwimSpeed = 270f;
         private const float SwimGravity = 420f;
         private const float SwimStrokeVelocity = -318f;
@@ -41,7 +44,9 @@ namespace TeamUno.Mario.Entities.Player
         private Vector2 _position;
         private Vector2 _velocity;
         private bool _isGrounded;
-        private bool _isSwimming;
+        private bool _isUnderwater;
+        private float _swimItemTimeRemaining;
+        private float _slowItemTimeRemaining;
         private FacingDirection _facingDirection = FacingDirection.Left;
         private float _movementDirection;
         private bool _jumpRequested;
@@ -83,15 +88,16 @@ namespace TeamUno.Mario.Entities.Player
             }
         }
 
+        private bool IsSwimmingOnLand
+        {
+            get { return !_isUnderwater && _swimItemTimeRemaining > 0f; }
+        }
+
         public bool IsSwimming
         {
             get
             {
-                return _isSwimming;
-            }
-            private set
-            {
-                _isSwimming = value;
+                return _isUnderwater || IsSwimmingOnLand;
             }
         }
 
@@ -295,8 +301,27 @@ namespace TeamUno.Mario.Entities.Player
             }
         }
 
+        internal void StartItemSwimming()
+        {
+            _swimItemTimeRemaining = SwimItemDurationSeconds;
+            _vineClimb.Stop();
+            SetCrouching(false);
+        }
+
+        internal void StartItemSlowdown()
+        {
+            if (_slowItemTimeRemaining <= 0f)
+            {
+                _velocity.X *= SlowItemSpeedMultiplier;
+            }
+
+            _slowItemTimeRemaining = SlowItemDurationSeconds;
+        }
+
         private void ResetMovementEffects()
         {
+            _swimItemTimeRemaining = 0f;
+            _slowItemTimeRemaining = 0f;
             _speedMultiplier = 1f;
             _isGravityReversed = false;
         }
@@ -378,6 +403,8 @@ namespace TeamUno.Mario.Entities.Player
             int previousHeight = Bounds.Height;
             bool wasChangingForm = IsChangingForm;
             _fireballs.Update(elapsedSeconds);
+            _swimItemTimeRemaining = Math.Max(0f, _swimItemTimeRemaining - elapsedSeconds);
+            _slowItemTimeRemaining = Math.Max(0f, _slowItemTimeRemaining - elapsedSeconds);
             _damageInvulnerabilityTimeRemaining = Math.Max(
                 0f, _damageInvulnerabilityTimeRemaining - elapsedSeconds);
             _vineClimb.Update(elapsedSeconds);
@@ -413,7 +440,9 @@ namespace TeamUno.Mario.Entities.Player
             {
                 UpdateHorizontalVelocity(elapsedSeconds);
 
-                if (_jumpRequested && (IsGrounded || IsSwimming) && !IsCrouching)
+                bool repeatSwimStroke = IsSwimmingOnLand
+                    && isJumpHeld && _velocity.Y * GravityDirection >= 0f;
+                if ((_jumpRequested || repeatSwimStroke) && (IsGrounded || IsSwimming) && !IsCrouching)
                 {
                     if (IsSwimming)
                     {
@@ -426,14 +455,6 @@ namespace TeamUno.Mario.Entities.Player
                         _playJumpSoundPending = true;
                     }
                     IsGrounded = false;
-                    if (IsSmall)
-                    {
-                        SoundPlayer.Play("Audio/SoundEffects/jumpsmall");
-                    }
-                    else
-                    {
-                        SoundPlayer.Play("Audio/SoundEffects/jump");
-                    }
                 }
             }
 
@@ -515,8 +536,14 @@ namespace TeamUno.Mario.Entities.Player
                 maximumSpeed = MaximumHorizontalSpeed * SprintSpeedMultiplier;
             }
 
-            acceleration *= SpeedMultiplier;
-            maximumSpeed *= SpeedMultiplier;
+            float speedMultiplier = SpeedMultiplier;
+            if (_slowItemTimeRemaining > 0f)
+            {
+                speedMultiplier *= SlowItemSpeedMultiplier;
+            }
+
+            acceleration *= speedMultiplier;
+            maximumSpeed *= speedMultiplier;
             float movementDirection = MovementInput;
 
             if (movementDirection != 0)
@@ -584,7 +611,7 @@ namespace TeamUno.Mario.Entities.Player
         internal void EnterArea(Vector2 spawnFeet, bool isUnderwater = false)
         {
             ResetMovementEffects();
-            IsSwimming = isUnderwater;
+            _isUnderwater = isUnderwater;
             _fireballs.Reset();
             _isSprinting = false;
             _isJumpHeld = false;
@@ -678,8 +705,9 @@ namespace TeamUno.Mario.Entities.Player
                 && MovementInput != 0f
                 && _velocity.X * MovementInput < -1f;
             Vector2 animationVelocity = new Vector2(_velocity.X, _velocity.Y * GravityDirection);
+            bool useGroundedAnimation = IsGrounded && !IsSwimmingOnLand;
             _stateMachine.UpdateAnimationState(
-                IsGrounded,
+                useGroundedAnimation,
                 animationVelocity,
                 IsSlidingOnFlagpole || IsClimbingVine,
                 IsSwimming,
@@ -709,7 +737,7 @@ namespace TeamUno.Mario.Entities.Player
             _fireballs.Reset();
             _isSprinting = false;
             _isJumpHeld = false;
-            IsSwimming = false;
+            _isUnderwater = false;
             Position = _startingPosition;
             _velocity = Vector2.Zero;
             ClearInputRequests();

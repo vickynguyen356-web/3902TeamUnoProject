@@ -173,6 +173,10 @@ namespace TeamUno.Mario.World
             if (session.Progress.InfiniteLives)
             {
                 lives = "Unlimited";
+                if (session.Progress.HasLostLifeFromItem)
+                {
+                    lives += " (-1 item)";
+                }
             }
             string progress = "Area: " + session.Level.Definition.Id
                 + "     Score: " + session.Progress.Score.ToString("D6", CultureInfo.InvariantCulture)

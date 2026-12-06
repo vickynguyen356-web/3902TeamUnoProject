@@ -10,6 +10,7 @@ namespace TeamUno.Mario.World
         public int Coins { get; private set; }
         public int Lives { get; private set; } = 3;
         public bool InfiniteLives { get; set; } = true;
+        public bool HasLostLifeFromItem { get; private set; }
 
         public void AddCoin()
         {
@@ -44,11 +45,24 @@ namespace TeamUno.Mario.World
             }
         }
 
+        public bool TryLoseLifeFromItem()
+        {
+            if (HasLostLifeFromItem || Lives == 0)
+            {
+                return false;
+            }
+
+            Lives--;
+            HasLostLifeFromItem = true;
+            return true;
+        }
+
         public void Reset()
         {
             Score = 0;
             Coins = 0;
             Lives = 3;
+            HasLostLifeFromItem = false;
         }
     }
 }

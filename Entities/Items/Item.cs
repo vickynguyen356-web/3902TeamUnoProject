@@ -27,6 +27,7 @@ namespace TeamUno.Mario.Entities.Items
         private Vector2 _position;
         private bool _isExpired;
         protected Vector2 Velocity;
+        protected virtual Color TintColor => Color.White;
 
         public Vector2 CurrentVelocity
         {
@@ -136,7 +137,7 @@ namespace TeamUno.Mario.Entities.Items
                 return;
             }
 
-            _sprite.Draw(spriteBatch, Bounds, FacingDirection.Left);
+            _sprite.Draw(spriteBatch, Bounds, FacingDirection.Left, TintColor);
         }
     }
 }

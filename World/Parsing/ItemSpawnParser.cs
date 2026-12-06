@@ -15,6 +15,12 @@ namespace TeamUno.Mario.World
     /// </summary>
     internal static class ItemSpawnParser
     {
+        internal const int GoombaMushroomId = 10001;
+        internal const int SwimMushroomId = 10002;
+        internal const int DecoyCoinId = 10003;
+        internal const int LifeLossMushroomId = 10004;
+        internal const int SlowFireFlowerId = 10005;
+
         internal static void AddCollectibles(
             int[][] foreground,
             int[][] underground,
@@ -98,7 +104,7 @@ namespace TeamUno.Mario.World
             {
                 for (int column = 0; column < itemGrid[row].Length; column++)
                 {
-                    ItemType? itemType = GetCollectibleItemType(itemGrid[row][column]);
+                    ItemType? itemType = GetPlacedItemType(itemGrid[row][column]);
                     if (!itemType.HasValue)
                     {
                         continue;
@@ -110,8 +116,11 @@ namespace TeamUno.Mario.World
                             "Vine in the placed-items layer must be defined in the collectibles layer with VINE metadata.");
                     }
 
-                    float x = column * TileSize
-                        + (itemType.Value == ItemType.FloatingCoin ? (TileSize - 24) / 2f : 0f);
+                    float x = column * TileSize;
+                    if (itemType.Value == ItemType.FloatingCoin || itemType.Value == ItemType.DecoyCoin)
+                    {
+                        x += (TileSize - 24) / 2f;
+                    }
                     items.Add(new ItemSpawnDefinition(
                         itemType.Value,
                         new Vector2(x, row * TileSize)));
@@ -155,6 +164,25 @@ namespace TeamUno.Mario.World
         {
             int referenceTileId = GetReferenceBlockId(tileId);
             return referenceTileId == 192 || IsBrickTile(tileId) || referenceTileId == 720;
+        }
+
+        private static ItemType? GetPlacedItemType(int tileId)
+        {
+            switch (tileId)
+            {
+                case GoombaMushroomId:
+                    return ItemType.GoombaMushroom;
+                case SwimMushroomId:
+                    return ItemType.SwimMushroom;
+                case DecoyCoinId:
+                    return ItemType.DecoyCoin;
+                case LifeLossMushroomId:
+                    return ItemType.LifeLossMushroom;
+                case SlowFireFlowerId:
+                    return ItemType.SlowFireFlower;
+                default:
+                    return GetCollectibleItemType(tileId);
+            }
         }
 
         private static ItemType? GetCollectibleItemType(int tileId)

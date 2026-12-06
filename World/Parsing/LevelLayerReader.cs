@@ -84,6 +84,15 @@ namespace TeamUno.Mario.World
                 { "star", 96 },
                 { "vine", 148 }
             };
+        private static readonly IReadOnlyDictionary<string, int> PlacedItemTileAliases =
+            new Dictionary<string, int>(ItemTileAliases, StringComparer.OrdinalIgnoreCase)
+            {
+                { "goomba-mushroom", ItemSpawnParser.GoombaMushroomId },
+                { "swim-mushroom", ItemSpawnParser.SwimMushroomId },
+                { "decoy-coin", ItemSpawnParser.DecoyCoinId },
+                { "life-loss-mushroom", ItemSpawnParser.LifeLossMushroomId },
+                { "slow-fire-flower", ItemSpawnParser.SlowFireFlowerId }
+            };
         private static readonly IReadOnlyDictionary<string, int> NoTileAliases =
             new Dictionary<string, int>();
 
@@ -159,8 +168,12 @@ namespace TeamUno.Mario.World
                 return EnemyTileAliases;
             }
 
-            if (layerName.EndsWith("_Collectibles", StringComparison.OrdinalIgnoreCase)
-                || layerName.EndsWith("_Items", StringComparison.OrdinalIgnoreCase))
+            if (layerName.EndsWith("_Items", StringComparison.OrdinalIgnoreCase))
+            {
+                return PlacedItemTileAliases;
+            }
+
+            if (layerName.EndsWith("_Collectibles", StringComparison.OrdinalIgnoreCase))
             {
                 return ItemTileAliases;
             }
