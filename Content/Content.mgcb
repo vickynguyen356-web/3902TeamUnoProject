@@ -76,6 +76,13 @@
 /processorParam:Version=3.8.6.0
 /build:Audio/SoundEffects/fire.wav
 
+#begin Audio/SoundEffects/fireball_fry3.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.6.0
+/build:Audio/SoundEffects/fireball_fry3.wav
+
 #begin Audio/SoundEffects/fireball.wav
 /importer:WavImporter
 /processor:SoundEffectProcessor
@@ -125,6 +132,13 @@
 /processorParam:Version=3.8.6.0
 /build:Audio/SoundEffects/item.wav
 
+#begin Audio/SoundEffects/jump_fry3.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.6.0
+/build:Audio/SoundEffects/jump_fry3.wav
+
 #begin Audio/SoundEffects/jump.wav
 /importer:WavImporter
 /processor:SoundEffectProcessor
@@ -152,6 +166,13 @@
 /processorParam:Quality=Best
 /processorParam:Version=3.8.6.0
 /build:Audio/SoundEffects/pause.wav
+
+#begin Audio/SoundEffects/pipepowerdown_fry3.wav
+/importer:WavImporter
+/processor:SoundEffectProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.6.0
+/build:Audio/SoundEffects/pipepowerdown_fry3.wav
 
 #begin Audio/SoundEffects/pipepowerdown.wav
 /importer:WavImporter
@@ -188,6 +209,27 @@
 /processorParam:Version=3.8.6.0
 /build:Audio/Tracks/castleComplete.mp3
 
+#begin Audio/Tracks/castleTheme_fry1.mp3
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.6.0
+/build:Audio/Tracks/castleTheme_fry1.mp3
+
+#begin Audio/Tracks/castleTheme_fry2.mp3
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.6.0
+/build:Audio/Tracks/castleTheme_fry2.mp3
+
+#begin Audio/Tracks/castleTheme_fry3.mp3
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.6.0
+/build:Audio/Tracks/castleTheme_fry3.mp3
+
 #begin Audio/Tracks/castleTheme.mp3
 /importer:Mp3Importer
 /processor:SongProcessor
@@ -216,12 +258,54 @@
 /processorParam:Version=3.8.6.0
 /build:Audio/Tracks/lostALifeTheme.mp3
 
+#begin Audio/Tracks/overworldMusic_fry1.ogg
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.6.0
+/build:Audio/Tracks/overworldMusic_fry1.ogg
+
+#begin Audio/Tracks/overworldMusic_fry2.ogg
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.6.0
+/build:Audio/Tracks/overworldMusic_fry2.ogg
+
+#begin Audio/Tracks/overworldMusic_fry3.ogg
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.6.0
+/build:Audio/Tracks/overworldMusic_fry3.ogg
+
 #begin Audio/Tracks/overworldMusic.mp3
 /importer:Mp3Importer
 /processor:SongProcessor
 /processorParam:Quality=Best
 /processorParam:Version=3.8.6.0
 /build:Audio/Tracks/overworldMusic.mp3
+
+#begin Audio/Tracks/undergroundTheme_fry1.mp3
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.6.0
+/build:Audio/Tracks/undergroundTheme_fry1.mp3
+
+#begin Audio/Tracks/undergroundTheme_fry2.mp3
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.6.0
+/build:Audio/Tracks/undergroundTheme_fry2.mp3
+
+#begin Audio/Tracks/undergroundTheme_fry3.mp3
+/importer:Mp3Importer
+/processor:SongProcessor
+/processorParam:Quality=Best
+/processorParam:Version=3.8.6.0
+/build:Audio/Tracks/undergroundTheme_fry3.mp3
 
 #begin Audio/Tracks/undergroundTheme.mp3
 /importer:Mp3Importer
@@ -258,19 +342,6 @@
 /processorParam:Version=3.8.6.0
 /build:MyFont.spritefont
 
-#begin Sprites/bricksobstacles.png
-/importer:TextureImporter
-/processor:TextureProcessor
-/processorParam:ColorKeyColor=0,41,140,255
-/processorParam:ColorKeyEnabled=True
-/processorParam:GenerateMipmaps=False
-/processorParam:PremultiplyAlpha=True
-/processorParam:ResizeToPowerOfTwo=False
-/processorParam:MakeSquare=False
-/processorParam:TextureFormat=Color
-/processorParam:Version=3.8.6.0
-/build:Sprites/bricksobstacles.png
-
 #begin Sprites/blocksspritesheetbg.png
 /importer:TextureImporter
 /processor:TextureProcessor
@@ -283,6 +354,32 @@
 /processorParam:TextureFormat=Color
 /processorParam:Version=3.8.6.0
 /build:Sprites/blocksspritesheetbg.png
+
+#begin Sprites/BlockTileSheet.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/processorParam:ColorKeyColor=147,187,236,255
+/processorParam:ColorKeyEnabled=True
+/processorParam:GenerateMipmaps=False
+/processorParam:PremultiplyAlpha=True
+/processorParam:ResizeToPowerOfTwo=False
+/processorParam:MakeSquare=False
+/processorParam:TextureFormat=Color
+/processorParam:Version=3.8.6.0
+/build:Sprites/BlockTileSheet.png
+
+#begin Sprites/bricksobstacles.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/processorParam:ColorKeyColor=0,41,140,255
+/processorParam:ColorKeyEnabled=True
+/processorParam:GenerateMipmaps=False
+/processorParam:PremultiplyAlpha=True
+/processorParam:ResizeToPowerOfTwo=False
+/processorParam:MakeSquare=False
+/processorParam:TextureFormat=Color
+/processorParam:Version=3.8.6.0
+/build:Sprites/bricksobstacles.png
 
 #begin Sprites/enemiesSprites.png
 /importer:TextureImporter
@@ -349,15 +446,3 @@
 /processorParam:Version=3.8.5.1
 /build:super-mario-bros-bg.png
 
-#begin Sprites/BlockTileSheet.png
-/importer:TextureImporter
-/processor:TextureProcessor
-/processorParam:ColorKeyColor=147,187,236,255
-/processorParam:ColorKeyEnabled=True
-/processorParam:GenerateMipmaps=False
-/processorParam:PremultiplyAlpha=True
-/processorParam:ResizeToPowerOfTwo=False
-/processorParam:MakeSquare=False
-/processorParam:TextureFormat=Color
-/processorParam:Version=3.8.6.0
-/build:Sprites/BlockTileSheet.png
