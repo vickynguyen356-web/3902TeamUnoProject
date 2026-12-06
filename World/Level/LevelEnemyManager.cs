@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
-using TeamUno.Mario.Entities;
 using TeamUno.Mario.Entities.Blocks;
 using TeamUno.Mario.Entities.Enemies;
 using TeamUno.Mario.Entities.Projectiles;
@@ -14,15 +13,13 @@ namespace TeamUno.Mario.World
         public static void Update(
             GameTime gameTime,
             LevelDefinition definition,
-            Vector2? listenerPosition,
-            Rectangle? listenerBounds,
+            LevelUpdateContext context,
             IReadOnlyList<IBlock> readOnlyBlocks,
             List<IEnemy> enemies,
             List<IProjectile> projectiles,
-            Action<IEnemy> addEnemy,
-            float levelElapsedSeconds = 0f,
-            FacingDirection? listenerFacingDirection = null)
+            Action<IEnemy> addEnemy)
         {
+            Vector2 playerCenter = context.PlayerBounds.Center.ToVector2();
             for (int index = enemies.Count - 1; index >= 0; index--)
             {
                 IEnemy enemy = enemies[index];
@@ -45,42 +42,42 @@ namespace TeamUno.Mario.World
 
                 if (enemy is Bowser bowser)
                 {
-                    bowser.ListenerPosition = listenerPosition;
-                    bowser.LevelElapsedSeconds = levelElapsedSeconds;
+                    bowser.ListenerPosition = playerCenter;
+                    bowser.LevelElapsedSeconds = context.LevelElapsedSeconds;
                 }
 
                 if (enemy is Blooper blooper)
                 {
-                    blooper.ListenerPosition = listenerPosition;
+                    blooper.ListenerPosition = playerCenter;
                 }
 
                 Lakitu lakitu = enemy as Lakitu;
                 if (lakitu != null)
                 {
-                    lakitu.ListenerPosition = listenerPosition;
+                    lakitu.ListenerPosition = playerCenter;
                     lakitu.FlagPosition = FindFlagPosition(readOnlyBlocks);
-                    lakitu.LevelElapsedSeconds = levelElapsedSeconds;
+                    lakitu.LevelElapsedSeconds = context.LevelElapsedSeconds;
                 }
 
                 if (enemy is PiranhaPlant piranha)
                 {
-                    piranha.PlayerBounds = listenerBounds;
+                    piranha.PlayerBounds = context.PlayerBounds;
                 }
 
                 if (enemy is BulletBill bulletBill)
                 {
-                    bulletBill.ListenerPosition = listenerPosition;
+                    bulletBill.ListenerPosition = playerCenter;
                 }
 
                 if (enemy is Koopa koopa)
                 {
-                    koopa.ListenerPosition = listenerPosition;
-                    koopa.ListenerFacingDirection = listenerFacingDirection;
+                    koopa.ListenerPosition = playerCenter;
+                    koopa.ListenerFacingDirection = context.PlayerFacing;
                 }
 
                 if (enemy is BulletBillCannon cannon)
                 {
-                    cannon.ListenerPosition = listenerPosition;
+                    cannon.ListenerPosition = playerCenter;
                 }
 
                 enemy.Update(gameTime);

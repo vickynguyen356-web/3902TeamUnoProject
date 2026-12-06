@@ -243,11 +243,9 @@ namespace TeamUno.Mario.World
 
             Level.CollectProjectiles(Player);
             UpdateStarMusic();
-            Level.ListenerPosition = new Vector2(_player.Bounds.Center.X, _player.Bounds.Center.Y);
-            Level.ListenerBounds = _player.Bounds;
-            Level.ListenerFacingDirection = _player.FacingDirection;
-            Level.LevelElapsedSeconds = _levelElapsedSeconds;
-            Level.Update(gameTime);
+            LevelUpdateContext context = new LevelUpdateContext(
+                Player.Bounds, Player.FacingDirection, _levelElapsedSeconds);
+            Level.Update(gameTime, context);
             Level.UpdateTrollObjects(Player, elapsedSeconds);
             bool bowserDefeatedThisFrame = !bowserWasDefeated && Level.IsBowserDefeated;
             Level.CarryPlayerWithMovingPlatforms(Player, previousPlayerBounds);

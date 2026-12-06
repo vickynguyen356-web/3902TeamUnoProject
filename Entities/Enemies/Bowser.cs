@@ -55,6 +55,7 @@ namespace TeamUno.Mario.Entities.Enemies
         private float _hitFlashTimer;
         private float _powerFlashTimer;
         private int _firePower;
+        public bool IsLevelBoss { get; }
         public bool AbsorbsFireballs { get; set; }
 
         private float SpeedMultiplier
@@ -109,9 +110,10 @@ namespace TeamUno.Mario.Entities.Enemies
             return Vector2.Distance(center, ListenerPosition.Value) <= HearingDistance;
         }
 
-        public Bowser(ISprite sprite, Vector2 position)
+        public Bowser(ISprite sprite, Vector2 position, bool isLevelBoss = true)
             : base(sprite, position)
         {
+            IsLevelBoss = isLevelBoss;
             _fireAttack = new TimedProjectileAttack(FireReleaseTime, SpitFireDuration, ReleaseFire);
             _bowserAnimations = BowserSpriteFactory.CreateBowserAnimations();
             _leftBound = position.X - PatrolDistance;
@@ -134,7 +136,7 @@ namespace TeamUno.Mario.Entities.Enemies
                 return;
             }
 
-            if (!_hasSeenPlayer && IsPlayerNearbyForFirstSight())
+            if (IsLevelBoss && !_hasSeenPlayer && IsPlayerNearbyForFirstSight())
             {
                 _hasSeenPlayer = true;
                 _sprintTimeRemaining = SprintDurationSeconds;

@@ -25,10 +25,11 @@ namespace TeamUno.Mario.Entities.Enemies
         private PiranhaState _state;
 
         internal Rectangle? PlayerBounds { get; set; }
+        internal bool IsThrown { get; }
 
         public override bool CollidesWithBlocks
         {
-            get { return false; }
+            get { return IsThrown; }
         }
 
         public override int Width
@@ -43,7 +44,7 @@ namespace TeamUno.Mario.Entities.Enemies
         {
             get
             {
-                return PiranhaHeight;
+                return IsThrown ? PiranhaSegmentHeight : PiranhaHeight;
             }
         }
 
@@ -54,6 +55,14 @@ namespace TeamUno.Mario.Entities.Enemies
                 if (_state == PiranhaState.Hidden)
                 {
                     return Rectangle.Empty;
+                }
+
+                if (IsThrown)
+                {
+                    // The first eight rows of the sprite are transparent
+                    return new Rectangle(
+                        (int)Position.X + Width / 8, (int)Position.Y + Height / 4,
+                        Width * 3 / 4, Height * 3 / 4);
                 }
 
                 return new Rectangle(
@@ -72,15 +81,19 @@ namespace TeamUno.Mario.Entities.Enemies
             Extending
         }
 
-        public PiranhaPlant(ISprite sprite, Vector2 position, int sourceTileId = ReferenceTileId)
+        public PiranhaPlant(ISprite sprite, Vector2 position, int sourceTileId = ReferenceTileId,
+            bool isThrown = false)
             : base(sprite, position)
         {
+            IsThrown = isThrown;
             _piranhaAnimation = PiranhaSpriteFactory.CreatePiranhaAnimation(sourceTileId);
             _extendedY = position.Y;
             _pipeTopY = position.Y + PiranhaHeight;
-            _state = PiranhaState.Hidden;
-            _stateTimer = 0f;
-            Position = new Vector2(position.X, _pipeTopY);
+            _state = isThrown ? PiranhaState.Extended : PiranhaState.Hidden;
+            if (!isThrown)
+            {
+                Position = new Vector2(position.X, _pipeTopY);
+            }
 
             UpdateAnimation(new GameTime());
         }
@@ -89,49 +102,65 @@ namespace TeamUno.Mario.Entities.Enemies
         {
             float elapsedSeconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
 
-            if (!IsDead)
+            if (!IsDead && IsThrown)
             {
-                if (IsPlayerTouchingPipe() && _state == PiranhaState.Hidden)
-                {
-                    _stateTimer = 0f;
-                    UpdateAnimation(gameTime);
-                    return;
-                }
+                float step = Math.Min(elapsedSeconds, 1f / 30f);
+                Position += new Vector2(Velocity.X * step, 0f);
+            }
+            else if (!IsDead)
+            {
+                UpdatePipeMovement(elapsedSeconds);
+            }
+            UpdateAnimation(gameTime);
+        }
 
-                if (_state == PiranhaState.Extended || _state == PiranhaState.Hidden)
-                {
-                    _stateTimer += elapsedSeconds;
-                    if (_stateTimer >= StateDuration)
-                    {
-                        _stateTimer = 0f;
-                        _state = _state == PiranhaState.Extended
-                            ? PiranhaState.Retracting
-                            : PiranhaState.Extending;
-                    }
-                }
-                else if (_state == PiranhaState.Retracting)
-                {
-                    Position = new Vector2(
-                        Position.X, Math.Min(_pipeTopY, Position.Y + VerticalSpeed * elapsedSeconds));
-                    if (Position.Y >= _pipeTopY)
-                    {
-                        _state = PiranhaState.Hidden;
-                        _stateTimer = 0f;
-                    }
-                }
-                else
-                {
-                    Position = new Vector2(
-                        Position.X, Math.Max(_extendedY, Position.Y - VerticalSpeed * elapsedSeconds));
-                    if (Position.Y <= _extendedY)
-                    {
-                        _state = PiranhaState.Extended;
-                        _stateTimer = 0f;
-                    }
-                }
+        private void UpdatePipeMovement(float elapsedSeconds)
+        {
+            if (IsPlayerTouchingPipe() && _state == PiranhaState.Hidden)
+            {
+                _stateTimer = 0f;
+                return;
             }
 
-            UpdateAnimation(gameTime);
+            if (_state == PiranhaState.Extended || _state == PiranhaState.Hidden)
+            {
+                _stateTimer += elapsedSeconds;
+                if (_stateTimer >= StateDuration)
+                {
+                    _stateTimer = 0f;
+                    _state = _state == PiranhaState.Extended
+                        ? PiranhaState.Retracting
+                        : PiranhaState.Extending;
+                }
+            }
+            else if (_state == PiranhaState.Retracting)
+            {
+                Position = new Vector2(
+                    Position.X, Math.Min(_pipeTopY, Position.Y + VerticalSpeed * elapsedSeconds));
+                if (Position.Y >= _pipeTopY)
+                {
+                    _state = PiranhaState.Hidden;
+                    _stateTimer = 0f;
+                }
+            }
+            else
+            {
+                Position = new Vector2(
+                    Position.X, Math.Max(_extendedY, Position.Y - VerticalSpeed * elapsedSeconds));
+                if (Position.Y <= _extendedY)
+                {
+                    _state = PiranhaState.Extended;
+                    _stateTimer = 0f;
+                }
+            }
+        }
+
+        public override void UpdateGravity(GameTime gameTime)
+        {
+            if (IsThrown)
+            {
+                base.UpdateGravity(gameTime);
+            }
         }
 
         private bool IsPlayerTouchingPipe()
@@ -155,6 +184,12 @@ namespace TeamUno.Mario.Entities.Enemies
 
         public override void Draw(SpriteBatch spriteBatch)
         {
+            if (IsThrown)
+            {
+                base.Draw(spriteBatch);
+                return;
+            }
+
             if (_state != PiranhaState.Hidden)
             {
                 for (int segment = 0; segment < PiranhaStackCount; segment++)

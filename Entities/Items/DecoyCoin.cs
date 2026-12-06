@@ -41,7 +41,8 @@ namespace TeamUno.Mario.Entities.Items
         {
             Rectangle triggerBounds = Bounds;
             triggerBounds.Inflate(TriggerDistance, TriggerDistance / 2);
-            if (IsJumping || _jumpCount > ShortJumpCount || !triggerBounds.Intersects(playerBounds))
+            if (IsBeingThrown || IsJumping || _jumpCount > ShortJumpCount
+                || !triggerBounds.Intersects(playerBounds))
             {
                 return;
             }

@@ -59,7 +59,7 @@ namespace TeamUno.Mario.World
             Texture2D blockTexture,
             Texture2D tileSheetTexture,
             Texture2D enemyTexture,
-            Texture2D bowserJumpscareTexture)
+            Texture2D bowserJumpscareTexture,
             Texture2D emojiSpriteSheet,
             Effect worldVisualEffect)
         {
@@ -116,7 +116,10 @@ namespace TeamUno.Mario.World
             spriteBatch.Begin(samplerState: SamplerState.PointClamp);
             DrawHud(spriteBatch, session, menu, font, viewport);
             DrawTransitionOverlay(spriteBatch, session, viewport);
-            DrawBowserJumpscare(spriteBatch, session, viewport);
+            if (session.State == GameSessionState.Playing)
+            {
+                DrawBowserJumpscare(spriteBatch, session.Level.Jumpscare, viewport);
+            }
             spriteBatch.End();
         }
 
@@ -212,7 +215,7 @@ namespace TeamUno.Mario.World
 
             foreach (IEnemy enemy in session.Level.Enemies)
             {
-                if (enemy is PiranhaPlant)
+                if (enemy is PiranhaPlant { IsThrown: false })
                 {
                     enemy.Draw(spriteBatch);
                 }
@@ -262,7 +265,7 @@ namespace TeamUno.Mario.World
                 effect: _worldVisualEffect);
             foreach (IEnemy enemy in session.Level.Enemies)
             {
-                if (!(enemy is PiranhaPlant))
+                if (enemy is not PiranhaPlant { IsThrown: false })
                 {
                     enemy.Draw(spriteBatch);
                 }
@@ -622,9 +625,8 @@ namespace TeamUno.Mario.World
             }
         }
 
-        private void DrawBowserJumpscare(SpriteBatch spriteBatch, GameSession session, Rectangle viewport)
+        private void DrawBowserJumpscare(SpriteBatch spriteBatch, BowserJumpscare jumpscare, Rectangle viewport)
         {
-            BowserJumpscare jumpscare = session.Level.Jumpscare;
             if (!jumpscare.IsActive)
             {
                 return;

@@ -4,11 +4,11 @@ namespace TeamUno.Mario.World
 {
     internal class DeepFryTimer
     {
-        public const float StageOneStartSeconds = 60f;
-        public const float StageTwoStartSeconds = 120f;
-        public const float StageThreeStartSeconds = 180f;
+        public const float StageOneStartSeconds = 90f;
+        public const float StageTwoStartSeconds = 180f;
+        public const float StageThreeStartSeconds = 300f;
 
-        private static float _effectsStartDelaySeconds = 10f;
+        private static float _effectsStartDelaySeconds = StageOneStartSeconds;
 
         public static float EffectsStartDelaySeconds
         {

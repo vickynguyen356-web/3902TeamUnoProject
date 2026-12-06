@@ -61,7 +61,7 @@ namespace TeamUno.Mario
             Texture2D titleBackgroundTexture = Content.Load<Texture2D>("super-mario-bros-bg");
             Texture2D blockTexture = Content.Load<Texture2D>("Sprites/bricksobstacles");
             Texture2D tileSheetTexture = Content.Load<Texture2D>("Sprites/BlockTileSheet");
-            Texture2D bowserJumpscareTexture = TryLoadTexture(Content, "Sprites/BowserJumpscare");
+            Texture2D bowserJumpscareTexture = TryLoadTexture("Sprites/BowserJumpscare");
             Texture2D emojiSpriteSheet = Content.Load<Texture2D>("Sprites/marioemojisspritesheet");
 
             ProjectileFactory.Initialize(enemyTexture, itemTexture);
@@ -99,7 +99,7 @@ namespace TeamUno.Mario
                 blockTexture,
                 tileSheetTexture,
                 enemyTexture,
-                bowserJumpscareTexture);
+                bowserJumpscareTexture,
                 emojiSpriteSheet,
                 Content.Load<Effect>("Effects/WorldVisualEffects"));
         }
@@ -186,11 +186,11 @@ namespace TeamUno.Mario
             base.Draw(gameTime);
         }
 
-        private static Texture2D TryLoadTexture(ContentManager content, string assetName)
+        private Texture2D TryLoadTexture(string assetName)
         {
             try
             {
-                return content.Load<Texture2D>(assetName);
+                return Content.Load<Texture2D>(assetName);
             }
             catch (ContentLoadException)
             {

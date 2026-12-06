@@ -61,7 +61,7 @@ namespace TeamUno.Mario.Collision.Handlers
             Rectangle shellBounds = shell.Bounds;
             if (IsStompingShell(player, shellBounds, info))
             {
-                HandleShellStomp(player, shell, shellBounds);
+                HandleShellStomp(player, shell);
                 BouncePlayer(player, shellBounds);
                 return;
             }
@@ -99,11 +99,11 @@ namespace TeamUno.Mario.Collision.Handlers
             return player.Velocity.Y * player.GravityDirection > 0f && crossedShell;
         }
 
-        private static void HandleShellStomp(MarioPlayer player, KoopaShell shell, Rectangle shellBounds)
+        private static void HandleShellStomp(MarioPlayer player, KoopaShell shell)
         {
             if (!shell.IsMoving)
             {
-                float kickDirection = player.Bounds.Center.X < shellBounds.Center.X ? 1f : -1f;
+                float kickDirection = player.Bounds.Center.X < shell.Bounds.Center.X ? 1f : -1f;
                 SoundPlayer.Play("Audio/SoundEffects/kickkill");
                 shell.Kick(kickDirection);
                 return;

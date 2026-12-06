@@ -15,6 +15,7 @@ namespace TeamUno.Mario.Entities.Items
     {
         protected const float MaximumElapsedSeconds = 1f / 30f;
         private const float BlockEmergenceDurationSeconds = 0.6f;
+        private const float ThrowGravity = 1500f;
 
         // stores sprite and animation used to display the item
         // readonly = field can be assigned during construction but cannot be reassigned after
@@ -31,8 +32,23 @@ namespace TeamUno.Mario.Entities.Items
         private Vector2 _blockEmergenceEnd;
         private Vector2 _blockEmergenceVelocity;
         private float _blockEmergenceElapsed;
+        private float _groundSpeedAfterThrow;
         protected Vector2 Velocity;
         protected virtual Color TintColor => Color.White;
+
+        internal int PreviousBottom { get; set; }
+
+        internal bool IsBeingThrown { get; private set; }
+
+        private bool HasMovingPickupPhysics
+        {
+            get { return this is Mushroom or FireFlowerMushroom or OneUpMushroom or Star; }
+        }
+
+        internal bool CollidesWithBlocks
+        {
+            get { return HasMovingPickupPhysics || IsBeingThrown; }
+        }
 
         public Vector2 CurrentVelocity
         {
@@ -125,6 +141,26 @@ namespace TeamUno.Mario.Entities.Items
             Velocity = velocity;
         }
 
+        internal void Throw(Vector2 velocity)
+        {
+            IsBeingThrown = true;
+            PreviousBottom = Bounds.Bottom;
+            _groundSpeedAfterThrow = Math.Abs(Velocity.X);
+            Velocity = velocity;
+        }
+
+        internal void Land(Vector2 position)
+        {
+            if (IsBeingThrown)
+            {
+                Velocity.X = Math.Sign(Velocity.X) * _groundSpeedAfterThrow;
+                IsBeingThrown = false;
+            }
+
+            Position = position;
+            Velocity.Y = this is Star ? -Star.BounceSpeed : 0f;
+        }
+
         public void StartEmergingFromBlock(Rectangle blockBounds)
         {
             _blockEmergenceStart = new Vector2(
@@ -176,6 +212,14 @@ namespace TeamUno.Mario.Entities.Items
             if (UpdateEmergence(gameTime))
             {
                 return;
+            }
+
+            if (IsBeingThrown && !HasMovingPickupPhysics)
+            {
+                float elapsedSeconds = Math.Clamp(
+                    (float)gameTime.ElapsedGameTime.TotalSeconds, 0f, MaximumElapsedSeconds);
+                Velocity.Y += ThrowGravity * elapsedSeconds;
+                Position += Velocity * elapsedSeconds;
             }
 
             _sprite.Update(gameTime, _animation);

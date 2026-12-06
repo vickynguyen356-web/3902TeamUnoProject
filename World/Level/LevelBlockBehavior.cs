@@ -336,7 +336,7 @@ namespace TeamUno.Mario.World
             bool defeatedBowser = false;
             foreach (IEnemy enemy in enemies)
             {
-                if (enemy is Bowser bowser && !bowser.IsDead)
+                if (enemy is Bowser bowser && bowser.IsLevelBoss && !bowser.IsDead)
                 {
                     while (!bowser.IsDead)
                     {

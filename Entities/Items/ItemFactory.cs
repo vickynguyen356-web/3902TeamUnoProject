@@ -23,7 +23,7 @@ namespace TeamUno.Mario.Entities.Items
             _slowFireFlowerTexture = slowFireFlowerTexture;
         }
 
-        public static IItem Create(ItemType type, Vector2 position)
+        public static Item Create(ItemType type, Vector2 position)
         {
             if (type == ItemType.GoombaMushroom)
             {

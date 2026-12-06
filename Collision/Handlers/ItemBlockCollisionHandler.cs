@@ -10,8 +10,7 @@ namespace TeamUno.Mario.Collision.Handlers
         public void Handle(IItem item, IBlock block, CollisionInfo info)
         {
             if (item.IsExpired || block.IsDeleted
-                || !(item is Mushroom || item is FireFlowerMushroom
-                    || item is OneUpMushroom || item is Star))
+                || item is not Item pickup || !pickup.CollidesWithBlocks)
             {
                 return;
             }
@@ -35,7 +34,15 @@ namespace TeamUno.Mario.Collision.Handlers
 
             Vector2 position = item.Position;
             Vector2 velocity = item.CurrentVelocity;
-            switch (info.Side)
+            // A fast coin can reach the floor before its narrow hitbox registers a side hit
+            CollisionSide side = info.Side;
+            if (pickup.IsBeingThrown && pickup.PreviousBottom <= blockBounds.Top
+                && itemBounds.Bottom >= blockBounds.Top && velocity.Y > 0f)
+            {
+                side = CollisionSide.Bottom;
+            }
+
+            switch (side)
             {
                 case CollisionSide.Bottom:
                     if (velocity.Y < 0f || itemBounds.Right <= blockBounds.Left
@@ -44,9 +51,8 @@ namespace TeamUno.Mario.Collision.Handlers
                         return;
                     }
                     position.Y = blockBounds.Top - itemBounds.Height;
-                    // stars bounce while mushrooms stay on the surface
-                    velocity.Y = item is Star ? -Star.BounceSpeed : 0f;
-                    break;
+                    pickup.Land(position);
+                    return;
                 case CollisionSide.Top:
                     if (velocity.Y >= 0f || block.Type == BlockType.Platform)
                     {

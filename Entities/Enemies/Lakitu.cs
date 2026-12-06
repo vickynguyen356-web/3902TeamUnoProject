@@ -9,6 +9,7 @@ namespace TeamUno.Mario.Entities.Enemies
     internal class Lakitu : Enemy
     {
         private const float MovementSpeed = 120f;
+        private const float SideChangeInterval = 8f;
         private const float SideDistance = 96f;
         private const float ThrowIntervalSeconds = 3f;
         private const float MinimumThrowIntervalSeconds = 0.55f;
@@ -17,8 +18,6 @@ namespace TeamUno.Mario.Entities.Enemies
         private const float CameraRange = 960f;
         private const float FlagRetreatDistance = 30f * 48f;
         private const float RetreatSpeed = 240f;
-        private const float ThrownEnemySpeed = 150f;
-        private const float ThrownEnemyLift = -120f;
         public const int LakituWidth = 48;
         public const int LakituHeight = 96;
 
@@ -32,6 +31,10 @@ namespace TeamUno.Mario.Entities.Enemies
         private bool _isInCloud;
         private bool _isRetreating;
         private FacingDirection _side = FacingDirection.Left;
+
+        internal event Action<Lakitu, float> ThrowRequested;
+        internal int ThrowCount { get; private set; }
+        internal bool HasPartner { get; private set; }
 
         public Vector2? ListenerPosition { get; set; }
         public Vector2? FlagPosition { get; set; }
@@ -73,6 +76,26 @@ namespace TeamUno.Mario.Entities.Enemies
             Sprite.Update(new GameTime(), _lakituAnimation);
         }
 
+        internal Lakitu CreatePartner(float directionToMario)
+        {
+            Vector2 offset = new Vector2(2f * SideDistance * directionToMario, 0f);
+            Lakitu partner = new Lakitu(EnemyFactory.CreateEnemyIdSprite(), Position + offset);
+            HasPartner = true;
+            partner.HasPartner = true;
+
+            if (directionToMario > 0f)
+            {
+                _side = FacingDirection.Left;
+                partner._side = FacingDirection.Right;
+            }
+            else
+            {
+                _side = FacingDirection.Right;
+                partner._side = FacingDirection.Left;
+            }
+            return partner;
+        }
+
         public void SetThrowInterval(float seconds)
         {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(seconds);
@@ -103,7 +126,7 @@ namespace TeamUno.Mario.Entities.Enemies
             if (ListenerPosition.HasValue)
             {
                 UpdatePosition(elapsedSeconds, ListenerPosition.Value);
-                UpdateSpinyThrow(elapsedSeconds, ListenerPosition.Value);
+                UpdateThrow(elapsedSeconds, ListenerPosition.Value);
             }
 
             StateMachine.Update(new Vector2(
@@ -142,13 +165,16 @@ namespace TeamUno.Mario.Entities.Enemies
                 return;
             }
 
-            _sideChangeElapsed += elapsedSeconds;
-            if (_sideChangeElapsed >= 8f)
+            if (!HasPartner)
             {
-                _sideChangeElapsed -= 8f;
-                _side = _side == FacingDirection.Left
-                    ? FacingDirection.Right
-                    : FacingDirection.Left;
+                _sideChangeElapsed += elapsedSeconds;
+                if (_sideChangeElapsed >= SideChangeInterval)
+                {
+                    _sideChangeElapsed -= SideChangeInterval;
+                    _side = _side == FacingDirection.Left
+                        ? FacingDirection.Right
+                        : FacingDirection.Left;
+                }
             }
 
             float desiredX = listener.X
@@ -161,7 +187,7 @@ namespace TeamUno.Mario.Entities.Enemies
                 _startingY);
         }
 
-        private void UpdateSpinyThrow(float elapsedSeconds, Vector2 listener)
+        private void UpdateThrow(float elapsedSeconds, Vector2 listener)
         {
             if (_isRetreating)
             {
@@ -179,7 +205,8 @@ namespace TeamUno.Mario.Entities.Enemies
                         direction = 1f;
                     }
 
-                    ThrowEnemy(direction);
+                    ThrowCount++;
+                    ThrowRequested?.Invoke(this, direction);
                     _isInCloud = false;
                 }
 
@@ -198,31 +225,6 @@ namespace TeamUno.Mario.Entities.Enemies
                 _cloudElapsed = 0f;
                 _isInCloud = true;
             }
-        }
-
-        private void ThrowEnemy(float direction)
-        {
-            IEnemy thrown;
-            switch (System.Security.Cryptography.RandomNumberGenerator.GetInt32(4))
-            {
-                case 1:
-                    thrown = EnemyFactory.Create(EnemyTypes.Goomba, Position);
-                    thrown.Velocity = new Vector2(direction * ThrownEnemySpeed, ThrownEnemyLift);
-                    break;
-                case 2:
-                    thrown = EnemyFactory.CreateKoopa(Position, canBeScared: false);
-                    thrown.Velocity = new Vector2(direction * ThrownEnemySpeed, ThrownEnemyLift);
-                    break;
-                case 3:
-                    thrown = EnemyFactory.Create(EnemyTypes.HammerBro, Position);
-                    thrown.Velocity = new Vector2(direction * ThrownEnemySpeed, ThrownEnemyLift);
-                    break;
-                default:
-                    thrown = EnemyFactory.CreateSpiny(Position, direction * Spiny.ThrowSpeed);
-                    break;
-            }
-
-            QueueEnemySpawn(thrown);
         }
     }
 }

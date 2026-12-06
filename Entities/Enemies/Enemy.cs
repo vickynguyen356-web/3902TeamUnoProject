@@ -150,7 +150,7 @@ namespace TeamUno.Mario.Entities.Enemies
 
         public virtual void UpdateGravity(GameTime gameTime)
         {
-            if (IsDead || this is PiranhaPlant)
+            if (IsDead)
             {
                 return;
             }

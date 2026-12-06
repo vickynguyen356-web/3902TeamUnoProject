@@ -11,18 +11,20 @@ namespace TeamUno.Mario.World
             GameTime gameTime,
             LevelDefinition definition,
             IList<IItem> items,
-            Rectangle? playerBounds)
+            Rectangle playerBounds)
         {
             for (int index = items.Count - 1; index >= 0; index--)
             {
                 IItem item = items[index];
                 if (!item.IsExpired)
                 {
-                    if (item is DecoyCoin decoy
-                        && playerBounds.HasValue
-                        && !item.IsEmergingFromBlock)
+                    if (item is Item pickup && pickup.IsBeingThrown)
                     {
-                        decoy.TryJumpAway(playerBounds.Value, definition.Width);
+                        pickup.PreviousBottom = item.Bounds.Bottom;
+                    }
+                    if (item is DecoyCoin decoy)
+                    {
+                        decoy.TryJumpAway(playerBounds, definition.Width);
                     }
 
                     item.Update(gameTime);

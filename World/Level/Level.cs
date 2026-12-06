@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using TeamUno.Mario.Audio;
-using TeamUno.Mario.Entities;
 using TeamUno.Mario.Entities.Blocks;
 using TeamUno.Mario.Entities.Enemies;
 using TeamUno.Mario.Entities.Items;
@@ -31,10 +30,6 @@ namespace TeamUno.Mario.World
         private readonly IReadOnlyList<IEnemy> _readOnlyEnemies;
         private readonly IReadOnlyList<IProjectile> _readOnlyProjectiles;
         private readonly IReadOnlyList<Rectangle> _readOnlyPulleyRopes;
-        public Vector2? ListenerPosition { get; set; }
-        public Rectangle? ListenerBounds { get; set; }
-        public FacingDirection? ListenerFacingDirection { get; set; }
-        public float LevelElapsedSeconds { get; set; }
         public BowserJumpscare Jumpscare
         {
             get
@@ -107,33 +102,25 @@ namespace TeamUno.Mario.World
             LoadDefinition();
         }
 
-        public void Update(GameTime gameTime)
+        public void Update(GameTime gameTime, LevelUpdateContext context)
         {
-            UpdateItems(gameTime);
-            UpdateEnemies(gameTime);
+            LevelItemManager.Update(gameTime, Definition, _items, context.PlayerBounds);
+            UpdateEnemies(gameTime, context);
             UpdateBlocks(gameTime);
             UpdatePulleyPlatforms(gameTime);
             UpdateProjectiles(gameTime);
         }
 
-        private void UpdateItems(GameTime gameTime)
-        {
-            LevelItemManager.Update(gameTime, Definition, _items, ListenerBounds);
-        }
-
-        private void UpdateEnemies(GameTime gameTime)
+        private void UpdateEnemies(GameTime gameTime, LevelUpdateContext context)
         {
             LevelEnemyManager.Update(
                 gameTime,
                 Definition,
-                ListenerPosition,
-                ListenerBounds,
+                context,
                 _readOnlyBlocks,
                 _enemies,
                 _projectiles,
-                AddEnemy,
-                LevelElapsedSeconds,
-                ListenerFacingDirection);
+                AddEnemy);
 
             foreach (IEnemy enemy in _enemies)
             {
@@ -156,7 +143,7 @@ namespace TeamUno.Mario.World
             IsBowserDefeated = true;
             foreach (IEnemy enemy in _enemies)
             {
-                if (enemy is Bowser && !enemy.IsDead)
+                if (enemy is Bowser bowser && bowser.IsLevelBoss && !bowser.IsDead)
                 {
                     IsBowserDefeated = false;
                     break;
@@ -221,13 +208,22 @@ namespace TeamUno.Mario.World
             {
                 enemyInstance.SetWorldBlocks(_readOnlyBlocks);
             }
+            if (enemy is Lakitu lakitu)
+            {
+                lakitu.ThrowRequested += SpawnLakituDrop;
+            }
             _enemies.Add(enemy);
-            if (enemy is Bowser bowser)
+            if (enemy is Bowser bowser && bowser.IsLevelBoss)
             {
                 bowser.AbsorbsFireballs = Definition.Trolls.Enabled && HasCastleAxe();
                 HasBowser = true;
                 IsBowserDefeated = false;
             }
+        }
+
+        private void SpawnLakituDrop(Lakitu lakitu, float direction)
+        {
+            LakituDrops.Spawn(lakitu, direction, AddEnemy, _items.Add);
         }
 
         private bool HasCastleAxe()
