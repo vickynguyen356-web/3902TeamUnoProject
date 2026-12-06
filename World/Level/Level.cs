@@ -105,7 +105,7 @@ namespace TeamUno.Mario.World
 
         private void UpdateItems(GameTime gameTime)
         {
-            LevelItemManager.Update(gameTime, Definition, _items);
+            LevelItemManager.Update(gameTime, Definition, _items, ListenerBounds);
         }
 
         private void UpdateEnemies(GameTime gameTime)

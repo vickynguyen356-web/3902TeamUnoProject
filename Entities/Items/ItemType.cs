@@ -9,6 +9,11 @@ namespace TeamUno.Mario.Entities.Items
         Star,
         OneUpMushroom,
         BlockCoin,
-        Vine
+        Vine,
+        GoombaMushroom,
+        SwimMushroom,
+        DecoyCoin,
+        LifeLossMushroom,
+        SlowFireFlower
     }
 }

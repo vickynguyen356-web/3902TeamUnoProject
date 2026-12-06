@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using TeamUno.Mario.Entities.Sprites;
 using TeamUno.Mario.Interfaces;
 
 namespace TeamUno.Mario.Entities.Items
@@ -10,7 +11,12 @@ namespace TeamUno.Mario.Entities.Items
         private const float Gravity = 1500f;
 
         public Mushroom(Vector2 position, ISprite sprite)
-            : base(position, sprite, ItemSpriteFactory.CreateMushroomAnimation())
+            : this(position, sprite, ItemSpriteFactory.CreateMushroomAnimation())
+        {
+        }
+
+        protected Mushroom(Vector2 position, ISprite sprite, SpriteAnimation animation)
+            : base(position, sprite, animation)
         {
             Velocity = new Vector2(MoveSpeed, 0f);
         }
