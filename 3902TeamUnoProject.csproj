@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net9.0</TargetFramework>
@@ -13,6 +13,9 @@
     <NoWarn>$(NoWarn);CA2213</NoWarn>
     <NoWarn>$(NoWarn);CA1812</NoWarn>
   </PropertyGroup>
+  <ItemGroup>
+    <None Remove="Content\Audio\SoundEffects\jump_fry3.mp3" />
+  </ItemGroup>
   <ItemGroup>
     <None Update="World\LevelData\**\*.*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

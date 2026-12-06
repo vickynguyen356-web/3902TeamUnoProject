@@ -202,6 +202,8 @@ namespace TeamUno.Mario.World
             }
 
             DeepFry.Update(elapsedSeconds);
+            _music.Update(elapsedSeconds);
+
             _levelElapsedSeconds += elapsedSeconds;
             _timeRemaining = Math.Max(0f, _timeRemaining - elapsedSeconds);
             if (_timeRemaining <= 0f)
@@ -479,6 +481,7 @@ namespace TeamUno.Mario.World
             }
 
             DeepFry.Reset();
+
             Reset(_startingAreaId);
         }
 
