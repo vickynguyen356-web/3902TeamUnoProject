@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
+using TeamUno.Mario.Entities;
 using TeamUno.Mario.Entities.Blocks;
 using TeamUno.Mario.Entities.Enemies;
 using TeamUno.Mario.Entities.Projectiles;
@@ -18,7 +19,9 @@ namespace TeamUno.Mario.World
             IReadOnlyList<IBlock> readOnlyBlocks,
             List<IEnemy> enemies,
             List<IProjectile> projectiles,
-            Action<IEnemy> addEnemy)
+            Action<IEnemy> addEnemy,
+            float levelElapsedSeconds = 0f,
+            FacingDirection? listenerFacingDirection = null)
         {
             for (int index = enemies.Count - 1; index >= 0; index--)
             {
@@ -43,6 +46,7 @@ namespace TeamUno.Mario.World
                 if (enemy is Bowser bowser)
                 {
                     bowser.ListenerPosition = listenerPosition;
+                    bowser.LevelElapsedSeconds = levelElapsedSeconds;
                 }
 
                 if (enemy is Blooper blooper)
@@ -55,11 +59,23 @@ namespace TeamUno.Mario.World
                 {
                     lakitu.ListenerPosition = listenerPosition;
                     lakitu.FlagPosition = FindFlagPosition(readOnlyBlocks);
+                    lakitu.LevelElapsedSeconds = levelElapsedSeconds;
                 }
 
                 if (enemy is PiranhaPlant piranha)
                 {
                     piranha.PlayerBounds = listenerBounds;
+                }
+
+                if (enemy is BulletBill bulletBill)
+                {
+                    bulletBill.ListenerPosition = listenerPosition;
+                }
+
+                if (enemy is Koopa koopa)
+                {
+                    koopa.ListenerPosition = listenerPosition;
+                    koopa.ListenerFacingDirection = listenerFacingDirection;
                 }
 
                 if (enemy is BulletBillCannon cannon)
@@ -79,6 +95,18 @@ namespace TeamUno.Mario.World
                     movingEnemy.ClearEnemySpawns();
                 }
 
+                // Collect before any removal check: a shy Koopa turns into a shell
+                // and moves itself off-screen in the same frame.
+                if (enemy is IProjectileEmitter emitter)
+                {
+                    foreach (IProjectile projectile in emitter.Projectiles)
+                    {
+                        projectiles.Add(projectile);
+                    }
+
+                    emitter.ClearProjectiles();
+                }
+
                 if (lakitu != null && lakitu.ShouldDespawn)
                 {
                     enemies.RemoveAt(index);
@@ -94,16 +122,6 @@ namespace TeamUno.Mario.World
                 {
                     enemies.RemoveAt(index);
                     continue;
-                }
-
-                if (enemy is IProjectileEmitter emitter)
-                {
-                    foreach (IProjectile projectile in emitter.Projectiles)
-                    {
-                        projectiles.Add(projectile);
-                    }
-
-                    emitter.ClearProjectiles();
                 }
             }
 

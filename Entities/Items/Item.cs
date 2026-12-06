@@ -14,6 +14,7 @@ namespace TeamUno.Mario.Entities.Items
     // items inherit from this class and provide their own item type
     {
         protected const float MaximumElapsedSeconds = 1f / 30f;
+        private const float BlockEmergenceDurationSeconds = 0.6f;
 
         // stores sprite and animation used to display the item
         // readonly = field can be assigned during construction but cannot be reassigned after
@@ -26,6 +27,10 @@ namespace TeamUno.Mario.Entities.Items
         // not readonly because moving items need to change it
         private Vector2 _position;
         private bool _isExpired;
+        private Vector2 _blockEmergenceStart;
+        private Vector2 _blockEmergenceEnd;
+        private Vector2 _blockEmergenceVelocity;
+        private float _blockEmergenceElapsed;
         protected Vector2 Velocity;
         protected virtual Color TintColor => Color.White;
 
@@ -80,6 +85,8 @@ namespace TeamUno.Mario.Entities.Items
             }
         }
 
+        public bool IsEmergingFromBlock { get; private set; }
+
         // used for drawing and collisions
         public Rectangle Bounds
         {
@@ -118,14 +125,59 @@ namespace TeamUno.Mario.Entities.Items
             Velocity = velocity;
         }
 
+        public void StartEmergingFromBlock(Rectangle blockBounds)
+        {
+            _blockEmergenceStart = new Vector2(
+                blockBounds.Center.X - Width / 2f,
+                blockBounds.Top);
+            _blockEmergenceEnd = new Vector2(
+                _blockEmergenceStart.X,
+                blockBounds.Top - Height);
+            _blockEmergenceVelocity = Velocity;
+            _blockEmergenceElapsed = 0f;
+            IsEmergingFromBlock = true;
+            Position = _blockEmergenceStart;
+            Velocity = Vector2.Zero;
+        }
+
         public void Expire()
         {
             IsExpired = true;
         }
 
+        protected bool UpdateEmergence(GameTime gameTime)
+        {
+            if (!IsEmergingFromBlock)
+            {
+                return false;
+            }
+
+            float elapsedSeconds = Math.Min(
+                Math.Max(0f, (float)gameTime.ElapsedGameTime.TotalSeconds),
+                MaximumElapsedSeconds);
+            _blockEmergenceElapsed = Math.Min(
+                BlockEmergenceDurationSeconds,
+                _blockEmergenceElapsed + elapsedSeconds);
+            float progress = _blockEmergenceElapsed / BlockEmergenceDurationSeconds;
+            Position = Vector2.Lerp(_blockEmergenceStart, _blockEmergenceEnd, progress);
+            if (progress >= 1f)
+            {
+                IsEmergingFromBlock = false;
+                Velocity = _blockEmergenceVelocity;
+            }
+
+            _sprite.Update(gameTime, _animation);
+            return true;
+        }
+
         // update the sprite using the item's animation
         public virtual void Update(GameTime gameTime)
         {
+            if (UpdateEmergence(gameTime))
+            {
+                return;
+            }
+
             _sprite.Update(gameTime, _animation);
         }
 

@@ -11,10 +11,14 @@ namespace TeamUno.Mario.Entities.Enemies
         private const float MovementSpeed = 120f;
         private const float SideDistance = 96f;
         private const float ThrowIntervalSeconds = 3f;
+        private const float MinimumThrowIntervalSeconds = 0.55f;
+        private const float ThrowIntervalDecreasePerSecond = 0.02f;
         private const float CloudDurationSeconds = 0.75f;
         private const float CameraRange = 960f;
         private const float FlagRetreatDistance = 30f * 48f;
         private const float RetreatSpeed = 240f;
+        private const float ThrownEnemySpeed = 150f;
+        private const float ThrownEnemyLift = -120f;
         public const int LakituWidth = 48;
         public const int LakituHeight = 96;
 
@@ -23,7 +27,7 @@ namespace TeamUno.Mario.Entities.Enemies
         private readonly float _startingY;
         private float _sideChangeElapsed;
         private float _throwElapsed;
-        private float _throwIntervalSeconds = ThrowIntervalSeconds;
+        private float _baseThrowIntervalSeconds = ThrowIntervalSeconds;
         private float _cloudElapsed;
         private bool _isInCloud;
         private bool _isRetreating;
@@ -31,6 +35,7 @@ namespace TeamUno.Mario.Entities.Enemies
 
         public Vector2? ListenerPosition { get; set; }
         public Vector2? FlagPosition { get; set; }
+        public float LevelElapsedSeconds { get; set; }
         internal bool ShouldDespawn
         {
             get
@@ -71,7 +76,17 @@ namespace TeamUno.Mario.Entities.Enemies
         public void SetThrowInterval(float seconds)
         {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(seconds);
-            _throwIntervalSeconds = seconds;
+            _baseThrowIntervalSeconds = seconds;
+        }
+
+        private float CurrentThrowIntervalSeconds
+        {
+            get
+            {
+                return Math.Max(
+                    MinimumThrowIntervalSeconds,
+                    _baseThrowIntervalSeconds - LevelElapsedSeconds * ThrowIntervalDecreasePerSecond);
+            }
         }
 
         public override void Update(GameTime gameTime)
@@ -163,9 +178,8 @@ namespace TeamUno.Mario.Entities.Enemies
                     {
                         direction = 1f;
                     }
-                    QueueEnemySpawn(EnemyFactory.CreateSpiny(
-                        Position,
-                        direction * Spiny.ThrowSpeed));
+
+                    ThrowEnemy(direction);
                     _isInCloud = false;
                 }
 
@@ -178,12 +192,37 @@ namespace TeamUno.Mario.Entities.Enemies
             }
 
             _throwElapsed += elapsedSeconds;
-            if (_throwElapsed >= _throwIntervalSeconds)
+            if (_throwElapsed >= CurrentThrowIntervalSeconds)
             {
                 _throwElapsed = 0f;
                 _cloudElapsed = 0f;
                 _isInCloud = true;
             }
+        }
+
+        private void ThrowEnemy(float direction)
+        {
+            IEnemy thrown;
+            switch (System.Security.Cryptography.RandomNumberGenerator.GetInt32(4))
+            {
+                case 1:
+                    thrown = EnemyFactory.Create(EnemyTypes.Goomba, Position);
+                    thrown.Velocity = new Vector2(direction * ThrownEnemySpeed, ThrownEnemyLift);
+                    break;
+                case 2:
+                    thrown = EnemyFactory.CreateKoopa(Position, canBeScared: false);
+                    thrown.Velocity = new Vector2(direction * ThrownEnemySpeed, ThrownEnemyLift);
+                    break;
+                case 3:
+                    thrown = EnemyFactory.Create(EnemyTypes.HammerBro, Position);
+                    thrown.Velocity = new Vector2(direction * ThrownEnemySpeed, ThrownEnemyLift);
+                    break;
+                default:
+                    thrown = EnemyFactory.CreateSpiny(Position, direction * Spiny.ThrowSpeed);
+                    break;
+            }
+
+            QueueEnemySpawn(thrown);
         }
     }
 }

@@ -18,7 +18,9 @@ namespace TeamUno.Mario.World
                 IItem item = items[index];
                 if (!item.IsExpired)
                 {
-                    if (item is DecoyCoin decoy && playerBounds.HasValue)
+                    if (item is DecoyCoin decoy
+                        && playerBounds.HasValue
+                        && !item.IsEmergingFromBlock)
                     {
                         decoy.TryJumpAway(playerBounds.Value, definition.Width);
                     }

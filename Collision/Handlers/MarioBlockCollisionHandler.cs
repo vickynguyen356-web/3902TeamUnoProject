@@ -1,3 +1,4 @@
+using System;
 using Microsoft.Xna.Framework;
 using TeamUno.Mario.Entities.Blocks;
 using TeamUno.Mario.Entities.Player;
@@ -126,8 +127,14 @@ namespace TeamUno.Mario.Collision.Handlers
                     && playerBounds.Bottom >= blockBounds.Top;
             }
 
+            int horizontalOverlap = Math.Min(playerBounds.Right, blockBounds.Right)
+                - Math.Max(playerBounds.Left, blockBounds.Left);
+            bool blockIsUnderMajority = horizontalOverlap * 2 > playerBounds.Width;
+            bool blockIsUnderCenterOnTie = horizontalOverlap * 2 == playerBounds.Width
+                && playerBounds.Center.X >= blockBounds.Left
+                && playerBounds.Center.X < blockBounds.Right;
             if (velocity.Y * player.GravityDirection >= 0f || !crossedSurface
-                || playerBounds.Right <= blockBounds.Left || playerBounds.Left >= blockBounds.Right)
+                || (!blockIsUnderMajority && !blockIsUnderCenterOnTie))
             {
                 return false;
             }

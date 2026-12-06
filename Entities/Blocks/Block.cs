@@ -14,6 +14,8 @@ namespace TeamUno.Mario.Entities.Blocks
         private const int DefaultHeight = 48;
         private const float VineGrowthIntervalSeconds = 0.3f;
         private const float BreakAnimationDurationSeconds = 0.55f;
+        private const float BumpAnimationDurationSeconds = 0.2f;
+        private const float BumpHeight = 8f;
         private const float DebrisGravity = 720f;
         private const float FlagMovementSpeed = 180f;
         private readonly BlockRenderer _renderer;
@@ -22,6 +24,9 @@ namespace TeamUno.Mario.Entities.Blocks
         private bool _isDeleted;
         private bool _isBreaking;
         private float _breakAnimationElapsed;
+        private bool _isBumping;
+        private float _bumpElapsed;
+        private float _bumpOffsetY;
         private readonly Vector2[] _debrisPositions = new Vector2[4];
         private readonly Vector2[] _debrisVelocities =
         {
@@ -365,8 +370,26 @@ namespace TeamUno.Mario.Entities.Blocks
             }
 
             _sprite.Update(gameTime);
+            UpdateBump(gameTime);
             UpdateMovingPlatform(gameTime);
             UpdateVineGrowth(gameTime);
+        }
+
+        private void UpdateBump(GameTime gameTime)
+        {
+            if (!_isBumping)
+            {
+                return;
+            }
+
+            _bumpElapsed += Math.Max(0f, (float)gameTime.ElapsedGameTime.TotalSeconds);
+            float progress = Math.Min(1f, _bumpElapsed / BumpAnimationDurationSeconds);
+            _bumpOffsetY = -BumpHeight * (float)Math.Sin(progress * Math.PI);
+            if (progress >= 1f)
+            {
+                _isBumping = false;
+                _bumpOffsetY = 0f;
+            }
         }
 
         private void UpdateVineGrowth(GameTime gameTime)
@@ -595,7 +618,15 @@ namespace TeamUno.Mario.Entities.Blocks
 
         public void HitFromBelow(bool canBreak, bool isSmall = false)
         {
+            bool hitBrick = Type == BlockType.Brick;
             BlockHitResult hit = Type.HitFromBelow(_contents, canBreak, isSmall);
+            if (hitBrick && isSmall && !hit.BreakBlock)
+            {
+                _isBumping = true;
+                _bumpElapsed = 0f;
+                _bumpOffsetY = 0f;
+            }
+
             if (hit.SoundEffect != null)
             {
                 SoundPlayer.Play(hit.SoundEffect);
@@ -631,13 +662,15 @@ namespace TeamUno.Mario.Entities.Blocks
 
         public void Draw(SpriteBatch spriteBatch, Texture2D blockTexture, Texture2D tileSheetTexture = null)
         {
+            Rectangle drawBounds = Bounds;
+            drawBounds.Y += (int)Math.Round(_bumpOffsetY);
             _renderer.Draw(
                 spriteBatch,
                 blockTexture,
                 tileSheetTexture,
                 Type,
                 _sprite,
-                Bounds,
+                drawBounds,
                 Height,
                 _isBreaking,
                 _breakAnimationElapsed,

@@ -194,6 +194,12 @@ namespace TeamUno.Mario.Entities.Enemies
             _projectiles.Add(projectile);
         }
 
+        protected void QueueProjectile(IProjectile projectile)
+        {
+            ArgumentNullException.ThrowIfNull(projectile);
+            _projectiles.Add(projectile);
+        }
+
         public void ClearProjectiles()
         {
             _projectiles.Clear();

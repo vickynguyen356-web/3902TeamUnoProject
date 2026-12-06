@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
+using TeamUno.Mario.Audio;
+using TeamUno.Mario.Entities;
 using TeamUno.Mario.Entities.Blocks;
 using TeamUno.Mario.Entities.Enemies;
 using TeamUno.Mario.Entities.Items;
@@ -22,6 +24,7 @@ namespace TeamUno.Mario.World
         private readonly List<IProjectile> _projectiles = new List<IProjectile>();
         private readonly List<PulleyPlatformPair> _pulleyPlatforms = new List<PulleyPlatformPair>();
         private readonly List<Rectangle> _pulleyRopes = new List<Rectangle>();
+        private readonly BowserJumpscare _jumpscare = new BowserJumpscare();
         // read only lists
         private readonly IReadOnlyList<IBlock> _readOnlyBlocks;
         private readonly IReadOnlyList<IItem> _readOnlyItems;
@@ -30,6 +33,16 @@ namespace TeamUno.Mario.World
         private readonly IReadOnlyList<Rectangle> _readOnlyPulleyRopes;
         public Vector2? ListenerPosition { get; set; }
         public Rectangle? ListenerBounds { get; set; }
+        public FacingDirection? ListenerFacingDirection { get; set; }
+        public float LevelElapsedSeconds { get; set; }
+        public BowserJumpscare Jumpscare
+        {
+            get
+            {
+                return _jumpscare;
+            }
+        }
+
         public bool HasBowser { get; private set; }
         public bool IsBowserDefeated { get; private set; }
 
@@ -118,7 +131,22 @@ namespace TeamUno.Mario.World
                 _readOnlyBlocks,
                 _enemies,
                 _projectiles,
-                AddEnemy);
+                AddEnemy,
+                LevelElapsedSeconds,
+                ListenerFacingDirection);
+
+            foreach (IEnemy enemy in _enemies)
+            {
+                if (enemy is Bowser bowser && bowser.ConsumeJumpscareRequest())
+                {
+                    if (_jumpscare.Trigger())
+                    {
+                        SoundPlayer.Play("Audio/SoundEffects/bowserfall");
+                    }
+
+                    break;
+                }
+            }
 
             if (!HasBowser)
             {
@@ -179,6 +207,11 @@ namespace TeamUno.Mario.World
         {
             _trollBehavior.UpdateObjects(player, elapsedSeconds);
             _shellGate.Update(player);
+        }
+
+        public void UpdateJumpscare(float elapsedSeconds)
+        {
+            _jumpscare.Update(elapsedSeconds);
         }
 
         public void AddEnemy(IEnemy enemy)
@@ -319,6 +352,7 @@ namespace TeamUno.Mario.World
         {
             HasBowser = false;
             IsBowserDefeated = false;
+            _jumpscare.Reset();
             LevelLoader.Load(
                 Definition,
                 _blocks,

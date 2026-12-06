@@ -53,10 +53,18 @@ namespace TeamUno.Mario.World
                 }
 
                 IItem item = ItemFactory.Create(contents.Value, block.Position);
-                Vector2 position = new Vector2(
-                    block.Bounds.Center.X - item.Bounds.Width / 2f,
-                    block.Bounds.Top - item.Bounds.Height);
-                item.ApplyMotion(position, item.CurrentVelocity);
+                if (item is BlockCoin || item is FloatingCoin)
+                {
+                    Vector2 position = new Vector2(
+                        block.Bounds.Center.X - item.Bounds.Width / 2f,
+                        block.Bounds.Top - item.Bounds.Height);
+                    item.ApplyMotion(position, item.CurrentVelocity);
+                }
+                else
+                {
+                    item.StartEmergingFromBlock(block.Bounds);
+                }
+
                 items.Add(item);
 
                 if (contents.Value == ItemType.BlockCoin)

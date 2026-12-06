@@ -464,6 +464,8 @@
 /processorParam:ResizeToPowerOfTwo=False
 /processorParam:MakeSquare=False
 /processorParam:TextureFormat=Color
+/processorParam:Version=3.8.6.0
+/build:Sprites/BlockTileSheet.png
 /processorParam:Version=3.8.5.1
 /build:super-mario-bros-bg.png
 

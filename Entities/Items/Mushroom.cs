@@ -23,6 +23,11 @@ namespace TeamUno.Mario.Entities.Items
 
         public override void Update(GameTime gameTime)
         {
+            if (UpdateEmergence(gameTime))
+            {
+                return;
+            }
+
             float elapsedSeconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
             elapsedSeconds = System.Math.Min(elapsedSeconds, MaximumElapsedSeconds);
             Velocity.Y = Velocity.Y + Gravity * elapsedSeconds;
