@@ -1,5 +1,6 @@
 // connects game components and runs them together
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using System.Collections.Generic;
@@ -60,6 +61,9 @@ namespace TeamUno.Mario
             Texture2D titleBackgroundTexture = Content.Load<Texture2D>("super-mario-bros-bg");
             Texture2D blockTexture = Content.Load<Texture2D>("Sprites/bricksobstacles");
             Texture2D tileSheetTexture = Content.Load<Texture2D>("Sprites/BlockTileSheet");
+            // Optional jumpscare art. Missing file falls back to a stretched normal
+            // Bowser frame; add Content/Sprites/BowserJumpscare.png to use custom art.
+            Texture2D bowserJumpscareTexture = TryLoadTexture(Content, "Sprites/BowserJumpscare");
 
             ProjectileFactory.Initialize(enemyTexture, itemTexture);
             EnemyFactory.Initialize(enemyTexture, tileSheetTexture, enemyIdTexture);
@@ -91,7 +95,12 @@ namespace TeamUno.Mario
             _gamepadController = new GamepadController(player, _gameSession);
             _menu = new MenuScreen(_gameSession, bindings, _gameSession.AreaIds);
             _gameRenderer = new GameRenderer(
-                GraphicsDevice, titleBackgroundTexture, blockTexture, tileSheetTexture);
+                GraphicsDevice,
+                titleBackgroundTexture,
+                blockTexture,
+                tileSheetTexture,
+                enemyTexture,
+                bowserJumpscareTexture);
         }
 
         protected override void Update(GameTime gameTime)
@@ -174,6 +183,18 @@ namespace TeamUno.Mario
                 _spriteBatch, _gameSession, _menu, _font, GraphicsDevice.Viewport.Bounds);
 
             base.Draw(gameTime);
+        }
+
+        private static Texture2D TryLoadTexture(ContentManager content, string assetName)
+        {
+            try
+            {
+                return content.Load<Texture2D>(assetName);
+            }
+            catch (ContentLoadException)
+            {
+                return null;
+            }
         }
 
         protected override void UnloadContent()

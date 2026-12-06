@@ -15,8 +15,10 @@ namespace TeamUno.Mario.Interfaces
             get;
         }
 
+        bool IsEmergingFromBlock { get; }
         Vector2 CurrentVelocity { get; }
         void ApplyMotion(Vector2 position, Vector2 velocity);
+        void StartEmergingFromBlock(Rectangle blockBounds);
         void Expire();
 
         void Update(GameTime gameTime);

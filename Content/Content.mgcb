@@ -361,3 +361,8 @@
 /processorParam:TextureFormat=Color
 /processorParam:Version=3.8.6.0
 /build:Sprites/BlockTileSheet.png
+
+# Optional troll art: add Content/Sprites/BowserJumpscare.png here as
+# "Sprites/BowserJumpscare" for the full-screen Bowser scare. The game falls
+# back to a stretched normal Bowser frame when the asset is missing. See
+# Documentation/MissingAssets.md for details.

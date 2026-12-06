@@ -23,11 +23,29 @@ namespace TeamUno.Mario.Entities.Enemies
         private const float SpitFireDuration = 0.6f;
         private const float FireReleaseTime = 0.28f;
         private const float MouthHeight = 24f;
+        private const float HearingDistance = 1000f;
+        // first-sighting jumpscare
+        private const float FirstSightRange = 720f;
+        private const float FirstSightVerticalRange = 360f;
+        private const float SprintDurationSeconds = 1.15f;
+        private const float SprintSpeed = 330f;
+        // machine gun mode after the level drags on
+        private const float MachineGunStartSeconds = 120f;
+        private const float MachineGunIntervalSeconds = 0.12f;
+        private const float MachineGunFireSpeed = 320f;
+        private const float MachineGunSpreadRadians = 0.07f;
         private readonly IReadOnlyDictionary<EntityAnimationState, SpriteAnimation> _bowserAnimations;
         private readonly TimedProjectileAttack _fireAttack;
         private float _fireTimer;
-        private const float HearingDistance = 1000f;
+        private float _sprintTimeRemaining;
+        private bool _hasSeenPlayer;
+        private bool _jumpscareRequested;
+        private bool _isMachineGunning;
+        private float _machineGunTimer;
+        private float _machineGunDirection = -1f;
+        private int _machineGunShotIndex;
         public Vector2? ListenerPosition { get; set; }
+        public float LevelElapsedSeconds { get; set; }
         // health fields
         public const int MaximumHealth = 3;
         public int Health { get; private set; } = MaximumHealth;
@@ -116,9 +134,32 @@ namespace TeamUno.Mario.Entities.Enemies
                 return;
             }
 
+            if (!_hasSeenPlayer && IsPlayerNearbyForFirstSight())
+            {
+                _hasSeenPlayer = true;
+                _sprintTimeRemaining = SprintDurationSeconds;
+                _fireAttack.Cancel();
+            }
+
+            if (!_isMachineGunning && LevelElapsedSeconds >= MachineGunStartSeconds)
+            {
+                _isMachineGunning = true;
+                _machineGunTimer = 0f;
+                _fireAttack.Cancel();
+            }
+
             _fireTimer = _fireTimer + elapsedSeconds;
 
-            if (_fireAttack.IsActive)
+            if (_sprintTimeRemaining > 0f)
+            {
+                UpdateSprint(elapsedSeconds);
+                _fireTimer = 0f;
+            }
+            else if (_isMachineGunning)
+            {
+                UpdateMachineGun(elapsedSeconds);
+            }
+            else if (_fireAttack.IsActive)
             {
                 UpdateSpitFire(elapsedSeconds);
             }
@@ -154,6 +195,106 @@ namespace TeamUno.Mario.Entities.Enemies
             _fireTimer = 0f;
             StateMachine.Update(Velocity);
             Velocity.X = 0f;
+        }
+
+        private bool IsPlayerNearbyForFirstSight()
+        {
+            if (!ListenerPosition.HasValue)
+            {
+                return false;
+            }
+
+            Vector2 center = new Vector2(Position.X + Width / 2f, Position.Y + Height / 2f);
+            Vector2 difference = ListenerPosition.Value - center;
+            return System.Math.Abs(difference.X) <= FirstSightRange
+                && System.Math.Abs(difference.Y) <= FirstSightVerticalRange;
+        }
+
+        private void UpdateSprint(float elapsedSeconds)
+        {
+            float direction = -1f;
+            if (ListenerPosition.HasValue)
+            {
+                direction = System.Math.Sign(
+                    ListenerPosition.Value.X - (Position.X + Width / 2f));
+                if (direction == 0f)
+                {
+                    direction = -1f;
+                }
+            }
+
+            Velocity.X = direction * SprintSpeed;
+            TryWalk(elapsedSeconds);
+            _sprintTimeRemaining = System.Math.Max(0f, _sprintTimeRemaining - elapsedSeconds);
+            if (_sprintTimeRemaining == 0f)
+            {
+                // Sprint is over: request the one-shot full-screen jumpscare.
+                _jumpscareRequested = true;
+                Velocity.X = direction * WalkSpeed;
+            }
+        }
+
+        internal bool ConsumeJumpscareRequest()
+        {
+            bool requested = _jumpscareRequested;
+            _jumpscareRequested = false;
+            return requested;
+        }
+
+        private void UpdateMachineGun(float elapsedSeconds)
+        {
+            if (!ListenerPosition.HasValue)
+            {
+                Velocity.X = 0f;
+                return;
+            }
+
+            _machineGunDirection = -1f;
+            float direction = System.Math.Sign(
+                ListenerPosition.Value.X - (Position.X + Width / 2f));
+            if (direction != 0f)
+            {
+                _machineGunDirection = direction;
+            }
+
+            Velocity.X = 0f;
+            _machineGunTimer += elapsedSeconds;
+            while (_machineGunTimer >= MachineGunIntervalSeconds)
+            {
+                _machineGunTimer -= MachineGunIntervalSeconds;
+                FireMachineGunShot();
+            }
+        }
+
+        private void FireMachineGunShot()
+        {
+            if (!ListenerPosition.HasValue)
+            {
+                return;
+            }
+
+            float fireX = _machineGunDirection < 0f
+                ? Position.X - BowserFire.FireWidth
+                : Position.X + Width;
+            float fireY = Position.Y + MouthHeight - BowserFire.FireHeight / 2f;
+            Vector2 mouth = new Vector2(fireX, fireY);
+            Vector2 aim = ListenerPosition.Value - mouth;
+            if (aim.LengthSquared() < 0.001f)
+            {
+                aim = new Vector2(_machineGunDirection, 0f);
+            }
+
+            aim.Normalize();
+            float spread = ((_machineGunShotIndex % 7) - 3) * MachineGunSpreadRadians;
+            Vector2 velocity = Vector2.Transform(aim, Matrix.CreateRotationZ(spread))
+                * MachineGunFireSpeed;
+            QueueProjectile(ProjectileType.BowserFire, mouth, velocity);
+
+            if (_machineGunShotIndex % 6 == 0 && IsListenerInRange())
+            {
+                SoundPlayer.Play("Audio/SoundEffects/fire");
+            }
+            _machineGunShotIndex++;
         }
 
         private void UpdatePatrol(float elapsedSeconds)
@@ -228,9 +369,12 @@ namespace TeamUno.Mario.Entities.Enemies
 
         private void UpdateAnimation(GameTime gameTime)
         {
-            if (_fireAttack.IsActive && !IsDead)
+            if ((_fireAttack.IsActive || _isMachineGunning) && !IsDead)
             {
-                StateMachine.Update(Velocity);
+                Vector2 facingVelocity = _isMachineGunning
+                    ? new Vector2(_machineGunDirection, 0f)
+                    : Velocity;
+                StateMachine.Update(facingVelocity);
                 Sprite.Update(gameTime, _bowserAnimations[EntityAnimationState.SpitFire]);
             }
             else

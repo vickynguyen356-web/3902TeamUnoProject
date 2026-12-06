@@ -10,17 +10,23 @@ namespace TeamUno.Mario.Entities.Sprites
     {
         private readonly Texture2D _spriteSheetTexture;
         private readonly float _spriteScale;
+        private readonly float _verticalScale;
         private SpriteAnimation _currentAnimation;
         private readonly bool _useSpriteEffects;
         private float _frameTimer;
         private int _frameIndex;
 
-        public SpriteSheetSprite(Texture2D spriteSheetTexture, float spriteScale, bool useSpriteEffects = false)
+        public SpriteSheetSprite(
+            Texture2D spriteSheetTexture,
+            float spriteScale,
+            bool useSpriteEffects = false,
+            float verticalScale = 1f)
         {
             ArgumentNullException.ThrowIfNull(spriteSheetTexture);
 
             _spriteSheetTexture = spriteSheetTexture;
             _spriteScale = spriteScale;
+            _verticalScale = verticalScale;
             _useSpriteEffects = useSpriteEffects;
         }
 
@@ -116,7 +122,7 @@ namespace TeamUno.Mario.Entities.Sprites
                 tint,
                 rotation,
                 drawingOrigin,
-                _spriteScale,
+                new Vector2(_spriteScale, _spriteScale * _verticalScale),
                 spriteEffects,
                 0);
         }

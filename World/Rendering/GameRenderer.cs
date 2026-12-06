@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework.Graphics;
 using System.Globalization;
 using System.Collections.Generic;
 using TeamUno.Mario.Entities.Blocks;
+using TeamUno.Mario.Entities.Enemies;
 using TeamUno.Mario.Interfaces;
 using System;
 
@@ -12,20 +13,31 @@ namespace TeamUno.Mario.World
     {
         private const float UnderwaterOpacity = 0.82f;
 
+        // Fallback frame used for the jumpscare until the dedicated huge artwork exists.
+        // Add Content/Sprites/BowserJumpscare.png and load it as "Sprites/BowserJumpscare".
+        private static readonly Rectangle BowserJumpscareFallbackSource =
+            new Rectangle(16, 351, 32, 32);
+
         private readonly Texture2D _titleBackgroundTexture;
         private readonly Texture2D _blockTexture;
         private readonly Texture2D _tileSheetTexture;
+        private readonly Texture2D _enemyTexture;
+        private readonly Texture2D _bowserJumpscareTexture;
         private readonly Texture2D _pixel;
 
         public GameRenderer(
             GraphicsDevice graphicsDevice,
             Texture2D titleBackgroundTexture,
             Texture2D blockTexture,
-            Texture2D tileSheetTexture)
+            Texture2D tileSheetTexture,
+            Texture2D enemyTexture,
+            Texture2D bowserJumpscareTexture)
         {
             _titleBackgroundTexture = titleBackgroundTexture;
             _blockTexture = blockTexture;
             _tileSheetTexture = tileSheetTexture;
+            _enemyTexture = enemyTexture;
+            _bowserJumpscareTexture = bowserJumpscareTexture;
             _pixel = new Texture2D(graphicsDevice, 1, 1);
             _pixel.SetData(new Color[] { Color.White });
         }
@@ -55,6 +67,7 @@ namespace TeamUno.Mario.World
             spriteBatch.Begin(samplerState: SamplerState.PointClamp);
             DrawHud(spriteBatch, session, menu, font, viewport);
             DrawTransitionOverlay(spriteBatch, session, viewport);
+            DrawBowserJumpscare(spriteBatch, session, viewport);
             spriteBatch.End();
         }
 
@@ -97,6 +110,22 @@ namespace TeamUno.Mario.World
                 spriteBatch.Draw(_tileSheetTexture, rope, pulleySource, Color.White);
             }
 
+            foreach (IEnemy enemy in session.Level.Enemies)
+            {
+                if (enemy is PiranhaPlant)
+                {
+                    enemy.Draw(spriteBatch);
+                }
+            }
+
+            foreach (IItem item in session.Level.Items)
+            {
+                if (item.IsEmergingFromBlock)
+                {
+                    item.Draw(spriteBatch);
+                }
+            }
+
             DrawTiles(
                 spriteBatch,
                 session.Level.Definition.ForegroundTiles,
@@ -121,14 +150,20 @@ namespace TeamUno.Mario.World
 
             foreach (IEnemy enemy in session.Level.Enemies)
             {
-                enemy.Draw(spriteBatch);
+                if (!(enemy is PiranhaPlant))
+                {
+                    enemy.Draw(spriteBatch);
+                }
             }
 
             session.Player.Draw(spriteBatch);
 
             foreach (IItem item in session.Level.Items)
             {
-                item.Draw(spriteBatch);
+                if (!item.IsEmergingFromBlock)
+                {
+                    item.Draw(spriteBatch);
+                }
             }
 
             foreach (IProjectile projectile in session.Level.Projectiles)
@@ -320,6 +355,34 @@ namespace TeamUno.Mario.World
             {
                 spriteBatch.Draw(_pixel, viewport, Color.Black * session.PipeTransitionOpacity);
             }
+        }
+
+        private void DrawBowserJumpscare(SpriteBatch spriteBatch, GameSession session, Rectangle viewport)
+        {
+            BowserJumpscare jumpscare = session.Level.Jumpscare;
+            if (!jumpscare.IsActive)
+            {
+                return;
+            }
+
+            if (_bowserJumpscareTexture != null)
+            {
+                spriteBatch.Draw(_bowserJumpscareTexture, viewport, Color.White);
+            }
+            else if (_enemyTexture != null)
+            {
+                // Missing asset fallback: stretch the regular Bowser frame over the
+                // whole screen so the scare still works. Drop the dedicated PNG at
+                // Content/Sprites/BowserJumpscare.png to replace this.
+                spriteBatch.Draw(
+                    _enemyTexture,
+                    viewport,
+                    BowserJumpscareFallbackSource,
+                    Color.White);
+            }
+
+            float flash = Math.Max(0f, 1f - jumpscare.Progress * 3f);
+            spriteBatch.Draw(_pixel, viewport, Color.Red * (0.22f * flash));
         }
 
         private static void DrawTitleScreen(SpriteBatch spriteBatch, SpriteFont font, Rectangle viewport)

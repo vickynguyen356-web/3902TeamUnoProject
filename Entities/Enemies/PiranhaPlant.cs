@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using TeamUno.Mario.Entities.Sprites;
@@ -10,12 +9,16 @@ namespace TeamUno.Mario.Entities.Enemies
     internal class PiranhaPlant : Enemy
     {
         public const int PiranhaWidth = 48;
-        public const int PiranhaHeight = 96;
+        public const int PiranhaSegmentHeight = PiranhaWidth * 2;
+        public const int PiranhaStackCount = 2;
+        public const int PiranhaSegmentSpacing = PiranhaSegmentHeight * 3 / 4;
+        public const int PiranhaHeight =
+            PiranhaSegmentHeight + (PiranhaStackCount - 1) * PiranhaSegmentSpacing;
         public const int ReferenceTileId = 44;
         private const float StateDuration = 3.0f;
         private const float VerticalSpeed = 180f;
 
-        private readonly IReadOnlyDictionary<EntityAnimationState, SpriteAnimation> _piranhaAnimations;
+        private readonly SpriteAnimation _piranhaAnimation;
         private readonly float _extendedY;
         private readonly float _pipeTopY;
         private float _stateTimer;
@@ -72,7 +75,7 @@ namespace TeamUno.Mario.Entities.Enemies
         public PiranhaPlant(ISprite sprite, Vector2 position, int sourceTileId = ReferenceTileId)
             : base(sprite, position)
         {
-            _piranhaAnimations = PiranhaSpriteFactory.CreatePiranhaAnimations(sourceTileId);
+            _piranhaAnimation = PiranhaSpriteFactory.CreatePiranhaAnimation(sourceTileId);
             _extendedY = position.Y;
             _pipeTopY = position.Y + PiranhaHeight;
             _state = PiranhaState.Hidden;
@@ -154,17 +157,25 @@ namespace TeamUno.Mario.Entities.Enemies
         {
             if (_state != PiranhaState.Hidden)
             {
-                base.Draw(spriteBatch);
+                for (int segment = 0; segment < PiranhaStackCount; segment++)
+                {
+                    Rectangle segmentBounds = new Rectangle(
+                        (int)Position.X,
+                        (int)Position.Y + segment * PiranhaSegmentSpacing,
+                        PiranhaWidth,
+                        PiranhaSegmentHeight);
+                    Sprite.Draw(
+                        spriteBatch,
+                        segmentBounds,
+                        StateMachine.FacingDirection,
+                        TintColor);
+                }
             }
         }
 
         private void UpdateAnimation(GameTime gameTime)
         {
-            EntityAnimationState animationState = _state == PiranhaState.Extended
-                ? EntityAnimationState.Open
-                : EntityAnimationState.Closed;
-
-            Sprite.Update(gameTime, _piranhaAnimations[animationState]);
+            Sprite.Update(gameTime, _piranhaAnimation);
         }
     }
 }

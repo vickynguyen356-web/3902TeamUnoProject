@@ -11,9 +11,17 @@ namespace TeamUno.Mario.Entities.Enemies
         public const int BulletBillWidth = 48;
         public const int BulletBillHeight = 48;
         private const float HorizontalSpeed = 180f;
+        private const float HomingDelaySeconds = 0.3f;
+        private const float HomingTurnRate = 2.6f;
+        private const float HomingMaximumSpeed = 270f;
+        private const float HomingAcceleration = 140f;
         public const int DefaultTileId = 90;
 
         private readonly IReadOnlyDictionary<EntityAnimationState, SpriteAnimation> _animations;
+        private float _homingElapsed;
+
+        // Refreshed by LevelEnemyManager so the bill can curve toward Mario.
+        public Vector2? ListenerPosition { get; set; }
 
         public override bool CollidesWithBlocks
         {
@@ -66,10 +74,36 @@ namespace TeamUno.Mario.Entities.Enemies
                 (float)gameTime.ElapsedGameTime.TotalSeconds, 1f / 30f);
             if (!IsDead)
             {
+                _homingElapsed += elapsedSeconds;
+                if (ListenerPosition.HasValue && _homingElapsed >= HomingDelaySeconds)
+                {
+                    UpdateHoming(elapsedSeconds);
+                }
+
                 Position += Velocity * elapsedSeconds;
             }
 
             UpdateMovementAnimation(gameTime, _animations);
+        }
+
+        private void UpdateHoming(float elapsedSeconds)
+        {
+            Vector2 center = new Vector2(Bounds.Center.X, Bounds.Center.Y);
+            Vector2 toListener = ListenerPosition.Value - center;
+            if (toListener.LengthSquared() < 1f)
+            {
+                return;
+            }
+
+            float currentAngle = (float)Math.Atan2(Velocity.Y, Velocity.X);
+            float targetAngle = (float)Math.Atan2(toListener.Y, toListener.X);
+            float difference = MathHelper.WrapAngle(targetAngle - currentAngle);
+            float maximumTurn = HomingTurnRate * elapsedSeconds;
+            float newAngle = currentAngle + Math.Clamp(difference, -maximumTurn, maximumTurn);
+            float speed = Math.Min(
+                HomingMaximumSpeed,
+                Velocity.Length() + HomingAcceleration * elapsedSeconds);
+            Velocity = new Vector2((float)Math.Cos(newAngle), (float)Math.Sin(newAngle)) * speed;
         }
 
         public override void UpdateGravity(GameTime gameTime)

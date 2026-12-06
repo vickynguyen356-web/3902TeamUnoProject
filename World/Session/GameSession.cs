@@ -193,6 +193,14 @@ namespace TeamUno.Mario.World
 
         private void UpdateGameplay(GameTime gameTime, float elapsedSeconds, bool isJumpHeld)
         {
+            Level.UpdateJumpscare(elapsedSeconds);
+            if (Level.Jumpscare.IsActive)
+            {
+                // Freeze the action behind the full-screen Bowser scare.
+                Player.UpdateAnimation(gameTime);
+                return;
+            }
+
             DeepFry.Update(elapsedSeconds);
             _levelElapsedSeconds += elapsedSeconds;
             _timeRemaining = Math.Max(0f, _timeRemaining - elapsedSeconds);
@@ -235,6 +243,8 @@ namespace TeamUno.Mario.World
             UpdateStarMusic();
             Level.ListenerPosition = new Vector2(_player.Bounds.Center.X, _player.Bounds.Center.Y);
             Level.ListenerBounds = _player.Bounds;
+            Level.ListenerFacingDirection = _player.FacingDirection;
+            Level.LevelElapsedSeconds = _levelElapsedSeconds;
             Level.Update(gameTime);
             Level.UpdateTrollObjects(Player, elapsedSeconds);
             bool bowserDefeatedThisFrame = !bowserWasDefeated && Level.IsBowserDefeated;

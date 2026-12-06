@@ -43,7 +43,7 @@ namespace TeamUno.Mario.Entities.Enemies
     {
         public IEnemy Create(Vector2 position, int sourceSpriteTileId)
         {
-            return new Koopa(EnemyFactory.CreateEnemySprite(), position, EnemyFactory.CreateKoopaShell);
+            return EnemyFactory.CreateKoopa(position);
         }
     }
 
@@ -124,7 +124,7 @@ namespace TeamUno.Mario.Entities.Enemies
             int tileId = sourceSpriteTileId < 0
                 ? BulletBill.DefaultTileId
                 : sourceSpriteTileId;
-            return new BulletBill(EnemyFactory.CreateEnemySprite(), position, -1f, tileId);
+            return EnemyFactory.CreateBulletBill(position, -1f, tileId);
         }
     }
 

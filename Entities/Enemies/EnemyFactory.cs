@@ -53,14 +53,22 @@ namespace TeamUno.Mario.Entities.Enemies
             return new Spiny(sprite, position, horizontalVelocity);
         }
 
+        internal static Koopa CreateKoopa(Vector2 position, bool canBeScared = true)
+        {
+            return new Koopa(
+                CreateEnemySprite(),
+                position,
+                CreateKoopaShell,
+                canBeScared: canBeScared);
+        }
+
         internal static BulletBill CreateBulletBill(
             Vector2 position,
             float direction,
             int sourceTileId = BulletBill.DefaultTileId)
         {
-            ArgumentNullException.ThrowIfNull(_enemyTexture);
             return new BulletBill(
-                new SpriteSheetSprite(_enemyTexture, 3f, useSpriteEffects: true),
+                CreateEnemyIdSprite(),
                 position,
                 direction,
                 sourceTileId);

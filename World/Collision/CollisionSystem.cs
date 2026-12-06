@@ -211,7 +211,13 @@ namespace TeamUno.Mario.World
         private static bool HasCollisionBounds(ICollidable entity)
         {
             IBlock block = entity as IBlock;
-            return block == null || block.Type != BlockType.Flag;
+            if (block != null && block.Type == BlockType.Flag)
+            {
+                return false;
+            }
+
+            IItem item = entity as IItem;
+            return item == null || !item.IsEmergingFromBlock;
         }
 
         /// <summary>
