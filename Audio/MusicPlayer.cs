@@ -46,7 +46,7 @@ namespace TeamUno.Mario.Audio
             string resolved = ResolveTrack(baseName);
 
             if (!restart && resolved == _currentTrack
-                && (MediaPlayer.State == MediaState.Playing || _interrupt != null))
+                && (MediaPlayer.State == MediaState.Playing || _interrupt.IsPlaying))
             {
                 return;
             }
@@ -80,7 +80,7 @@ namespace TeamUno.Mario.Audio
 
         public void Pause()
         {
-            if (_interrupt != null)
+            if (_interrupt.IsPlaying)
             {
                 _interrupt.Pause();
             }
@@ -92,7 +92,7 @@ namespace TeamUno.Mario.Audio
 
         public void Resume()
         {
-            if (_interrupt != null)
+            if (_interrupt.IsPlaying)
             {
                 _interrupt.Resume();
             }
