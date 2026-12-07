@@ -445,6 +445,7 @@ namespace TeamUno.Mario.World
                     else
                     {
                         State = GameSessionState.Won;
+                        _music.Play("Audio/Tracks/levelComplete", loop: false);
                     }
                 }
                 else
