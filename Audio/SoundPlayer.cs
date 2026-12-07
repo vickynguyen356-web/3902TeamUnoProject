@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Content;
+using Microsoft.Xna.Framework.Graphics;
 using System;
 using System.Collections.Generic;
 using TeamUno.Mario.World;
@@ -11,12 +12,12 @@ namespace TeamUno.Mario.Audio
         private static readonly Dictionary<string, SoundEffect> _effects =
             new Dictionary<string, SoundEffect>();
         // (original sound, deep fry stage) -> replacement sound
-        private static readonly Dictionary<(string, int), string> Overrides =
-        new Dictionary<(string, int), string>
+        private static readonly Dictionary<(string, int), (string Sound, float Chance)> Overrides =
+        new Dictionary<(string, int), (string Sound, float Chance)>
         {
-            { ("Audio/SoundEffects/jump", 3), "Audio/SoundEffects/jump_fry3" },
-            { ("Audio/SoundEffects/fireball", 3), "Audio/SoundEffects/fireball_fry3" },
-            { ("Audio/SoundEffects/pipepowerdown", 3), "Audio/SoundEffects/pipepowerdown_fry3" },
+            { ("Audio/SoundEffects/jump", 3), ("Audio/SoundEffects/jump_fry3", 0.25f) },
+            { ("Audio/SoundEffects/fireball", 3), ("Audio/SoundEffects/fireball_fry3", 0.40f) },
+            { ("Audio/SoundEffects/pipepowerdown", 3), ("Audio/SoundEffects/pipepowerdown_fry3", 0.35f)},
         };
         private static readonly Random _random = new Random();
         private static ContentManager _content;
@@ -52,10 +53,11 @@ namespace TeamUno.Mario.Audio
 
             int i = Math.Min(stage, MaxDetune.Length - 1);
 
+            bool hasOverride = Overrides.TryGetValue((name, stage), out var replacement);
             // 1. explicit replacement for this exact sound + stage
-            if (Overrides.TryGetValue((name, stage), out string replacement))
+            if (hasOverride && _random.NextDouble() < replacement.Chance)
             {
-                SoundEffect swap = Load(replacement);
+                SoundEffect swap = Load(replacement.Sound);
                 if (swap != null)
                 {
                     swap.Play(1f, 0f, 0f); // no detune: the replacement is already the "joke"
@@ -64,7 +66,24 @@ namespace TeamUno.Mario.Audio
             }
 
             // 2. convention-based fried version, else the clean one with detune
-            SoundEffect effect = Load($"{name}_fry{stage}") ?? Load(name);
+            SoundEffect effect = null;
+            if (hasOverride)
+            {
+                // chance for replacement troll sound fails, play clean sound
+                effect = Load(name);
+            }
+            else
+            {
+                // no override, try fried version first
+                effect = Load($"{name}_fry{stage}");
+
+                if (effect == null)
+                {
+                    // no fried version, play clean sound w/ detune
+                    effect = Load(name);
+                }
+            }
+
             if (effect == null)
             {
                 return;
