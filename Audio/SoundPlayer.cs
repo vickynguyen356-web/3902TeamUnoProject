@@ -43,11 +43,23 @@ namespace TeamUno.Mario.Audio
                 return;
             }
 
-            int stage = DeepFry?.Stage ?? 0;
+            int stage;
+            if (DeepFry != null)
+            {
+                stage = DeepFry.Stage;
+            }
+            else
+            {
+                stage = 0;
+            }
 
             if (stage == 0) 
             { // original sound
-                Load(name)?.Play();
+                SoundEffect originalEffect = Load(name);
+                if (originalEffect != null)
+                {
+                    originalEffect.Play();
+                }
                 return;
             }
 
