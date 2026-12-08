@@ -13,6 +13,8 @@ namespace TeamUno.Mario.Entities.Player
         private const float DamageFlashDurationSeconds = 0.1f;
         private const float DamageFlashOpacity = 0.3f;
 
+        private static readonly Color SlowdownTint = new Color(140, 175, 215);
+
         private static readonly Color[] StarColors =
         {
             Color.White, Color.Red, Color.Green, Color.Blue
@@ -158,6 +160,10 @@ namespace TeamUno.Mario.Entities.Player
                 // change colors while the star timer is running
                 int colorIndex = (int)(_starColorTime / StarColorDuration) % StarColors.Length;
                 tint = StarColors[colorIndex];
+            }
+            else if (player.IsSlowedByItem && !player.IsDead)
+            {
+                tint = SlowdownTint;
             }
 
             if (player.IsDamageFlashDim)
