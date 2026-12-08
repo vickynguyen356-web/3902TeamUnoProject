@@ -28,7 +28,7 @@ namespace TeamUno.Mario.Audio
             AudioSettings.MusicVolumeChanged += ApplyVolume;
         }
 
-        public void Play(string trackName, bool restart = false)
+        public void Play(string trackName, bool restart = false, bool loop = true)
         {
             if (trackName == null)
             {
@@ -38,6 +38,7 @@ namespace TeamUno.Mario.Audio
 
             _fader.Cancel();
             ApplyVolume();
+            MediaPlayer.IsRepeating = loop;
             PlayResolved(trackName, restart);
         }
 

@@ -6,7 +6,7 @@ namespace TeamUno.Mario.World
     {
         public const float StageOneStartSeconds = 90f;
         public const float StageTwoStartSeconds = 180f;
-        public const float StageThreeStartSeconds = 300f;
+        public const float StageThreeStartSeconds = 360f;
 
         private static float _effectsStartDelaySeconds = StageOneStartSeconds;
 

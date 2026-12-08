@@ -13,12 +13,11 @@ namespace TeamUno.Mario.World
     {
         private const float UnderwaterOpacity = 0.82f;
         private const float SlowdownNoticeSeconds = 1.5f;
-        private const float EmojiLifetimeSeconds = 2.8f;
-        private const int MaximumVisibleEmojis = 4;
-        private const int EmojiSpriteSheetColumns = 4;
-        private const int EmojiSpriteSheetRows = 3;
-        private const int EmojiDisplayWidth = 104;
-        private const int EmojiDisplayHeight = 100;
+        private const float ScreenOverlayLifetimeSeconds = 2.8f;
+        private const int MaximumVisibleOverlaySprites = 4;
+        private const int OverlaySpriteScale = 3;
+        private const int MaximumOverlaySpriteSize = 72;
+        private const float MaximumCaveDarkness = 0.55f;
 
         // Fallback frame used for the jumpscare until the dedicated huge artwork exists.
         // Add Content/Sprites/BowserJumpscare.png and load it as "Sprites/BowserJumpscare".
@@ -29,28 +28,34 @@ namespace TeamUno.Mario.World
         private readonly Texture2D _blockTexture;
         private readonly Texture2D _tileSheetTexture;
         private readonly Texture2D _enemyTexture;
+        private readonly Texture2D _itemTexture;
         private readonly Texture2D _bowserJumpscareTexture;
-        private readonly Texture2D _emojiSpriteSheet;
         private readonly Texture2D _pixel;
         private readonly GraphicsDevice _graphicsDevice;
         private readonly Effect _worldVisualEffect;
         private readonly Random _random = new Random();
-        private readonly List<ScreenEmoji> _screenEmojis = new List<ScreenEmoji>();
+        private readonly List<ScreenOverlaySprite> _screenOverlaySprites =
+            new List<ScreenOverlaySprite>();
         private RenderTarget2D _worldRenderTarget;
-        private float _lastEmojiElapsedSeconds;
-        private float _emojiSpawnElapsedSeconds;
-        private bool _emojiOverlayActive;
+        private float _lastOverlayElapsedSeconds;
+        private float _overlaySpawnElapsedSeconds;
+        private bool _screenOverlayActive;
 
-        private sealed class ScreenEmoji
+        private sealed class ScreenOverlaySprite
         {
             public Vector2 Position { get; }
-            public int Type { get; }
+            public Texture2D Texture { get; }
+            public Rectangle SourceRectangle { get; }
             public float Age { get; set; }
 
-            public ScreenEmoji(Vector2 position, int type)
+            public ScreenOverlaySprite(
+                Vector2 position,
+                Texture2D texture,
+                Rectangle sourceRectangle)
             {
                 Position = position;
-                Type = type;
+                Texture = texture;
+                SourceRectangle = sourceRectangle;
             }
         }
 
@@ -60,12 +65,12 @@ namespace TeamUno.Mario.World
             Texture2D blockTexture,
             Texture2D tileSheetTexture,
             Texture2D enemyTexture,
+            Texture2D itemTexture,
             Texture2D bowserJumpscareTexture,
-            Texture2D emojiSpriteSheet,
             Effect worldVisualEffect)
         {
             ArgumentNullException.ThrowIfNull(graphicsDevice);
-            ArgumentNullException.ThrowIfNull(emojiSpriteSheet);
+            ArgumentNullException.ThrowIfNull(itemTexture);
             ArgumentNullException.ThrowIfNull(worldVisualEffect);
 
             _graphicsDevice = graphicsDevice;
@@ -73,8 +78,8 @@ namespace TeamUno.Mario.World
             _blockTexture = blockTexture;
             _tileSheetTexture = tileSheetTexture;
             _enemyTexture = enemyTexture;
+            _itemTexture = itemTexture;
             _bowserJumpscareTexture = bowserJumpscareTexture;
-            _emojiSpriteSheet = emojiSpriteSheet;
             _worldVisualEffect = worldVisualEffect;
             _pixel = new Texture2D(graphicsDevice, 1, 1);
             _pixel.SetData(new Color[] { Color.White });
@@ -87,7 +92,7 @@ namespace TeamUno.Mario.World
             SpriteFont font,
             Rectangle viewport)
         {
-            UpdateEmojiOverlays(session, viewport);
+            UpdateScreenOverlays(session, viewport);
             spriteBatch.Begin(samplerState: SamplerState.PointClamp);
             DrawBackground(
                 spriteBatch,
@@ -307,6 +312,7 @@ namespace TeamUno.Mario.World
             _worldVisualEffect.Parameters["ScreenPass"].SetValue(0f);
             _worldVisualEffect.Parameters["FisheyeIntensity"].SetValue(0f);
             _worldVisualEffect.Parameters["BlurIntensity"].SetValue(0f);
+            _worldVisualEffect.Parameters["CaveDarkness"].SetValue(0f);
             _worldVisualEffect.Parameters["ViewportSize"].SetValue(
                 new Vector2(viewport.Width, viewport.Height));
             Matrix projection = Matrix.CreateOrthographicOffCenter(
@@ -329,6 +335,10 @@ namespace TeamUno.Mario.World
             _worldVisualEffect.Parameters["ScreenPass"].SetValue(1f);
             _worldVisualEffect.Parameters["FisheyeIntensity"].SetValue(session.DeepFry.Intensity);
             _worldVisualEffect.Parameters["BlurIntensity"].SetValue(session.DeepFry.Intensity);
+            float caveDarkness = session.Level.Definition.IsUnderground
+                ? session.DeepFry.Intensity * MaximumCaveDarkness
+                : 0f;
+            _worldVisualEffect.Parameters["CaveDarkness"].SetValue(caveDarkness);
             _worldVisualEffect.Parameters["ViewportSize"].SetValue(
                 new Vector2(viewport.Width, viewport.Height));
             _worldVisualEffect.Parameters["MatrixTransform"].SetValue(
@@ -433,7 +443,7 @@ namespace TeamUno.Mario.World
             }
 
             DrawFloatingTexts(spriteBatch, font, session, viewport);
-            DrawEmojiOverlays(spriteBatch);
+            DrawScreenOverlays(spriteBatch);
 
             if (session.State == GameSessionState.Menu)
             {
@@ -539,95 +549,113 @@ namespace TeamUno.Mario.World
             }
         }
 
-        private void UpdateEmojiOverlays(GameSession session, Rectangle viewport)
+        private void UpdateScreenOverlays(GameSession session, Rectangle viewport)
         {
             float intensity = session.DeepFry.Intensity;
             if (session.State != GameSessionState.Playing || intensity <= 0f)
             {
-                _screenEmojis.Clear();
-                _emojiSpawnElapsedSeconds = 0f;
-                _emojiOverlayActive = false;
-                _lastEmojiElapsedSeconds = session.DeepFry.ElapsedSeconds;
+                _screenOverlaySprites.Clear();
+                _overlaySpawnElapsedSeconds = 0f;
+                _screenOverlayActive = false;
+                _lastOverlayElapsedSeconds = session.DeepFry.ElapsedSeconds;
                 return;
             }
 
             float elapsedSeconds = Math.Max(
                 0f,
-                session.DeepFry.ElapsedSeconds - _lastEmojiElapsedSeconds);
-            _lastEmojiElapsedSeconds = session.DeepFry.ElapsedSeconds;
-            if (!_emojiOverlayActive)
+                session.DeepFry.ElapsedSeconds - _lastOverlayElapsedSeconds);
+            _lastOverlayElapsedSeconds = session.DeepFry.ElapsedSeconds;
+            if (!_screenOverlayActive)
             {
-                SpawnEmoji(viewport);
-                _emojiOverlayActive = true;
+                SpawnScreenOverlaySprite(viewport);
+                _screenOverlayActive = true;
             }
 
-            _emojiSpawnElapsedSeconds += elapsedSeconds;
+            _overlaySpawnElapsedSeconds += elapsedSeconds;
             float spawnInterval = 2.5f - intensity;
-            while (_emojiSpawnElapsedSeconds >= spawnInterval)
+            while (_overlaySpawnElapsedSeconds >= spawnInterval)
             {
-                _emojiSpawnElapsedSeconds -= spawnInterval;
-                SpawnEmoji(viewport);
+                _overlaySpawnElapsedSeconds -= spawnInterval;
+                SpawnScreenOverlaySprite(viewport);
             }
 
-            for (int index = _screenEmojis.Count - 1; index >= 0; index--)
+            for (int index = _screenOverlaySprites.Count - 1; index >= 0; index--)
             {
-                ScreenEmoji emoji = _screenEmojis[index];
-                emoji.Age += elapsedSeconds;
-                if (emoji.Age >= EmojiLifetimeSeconds)
+                ScreenOverlaySprite overlaySprite = _screenOverlaySprites[index];
+                overlaySprite.Age += elapsedSeconds;
+                if (overlaySprite.Age >= ScreenOverlayLifetimeSeconds)
                 {
-                    _screenEmojis.RemoveAt(index);
+                    _screenOverlaySprites.RemoveAt(index);
                 }
             }
         }
 
-#pragma warning disable CA5394 // Cosmetic screen placement does not require cryptographic randomness.
-        private void SpawnEmoji(Rectangle viewport)
+#pragma warning disable CA5394 // Cosmetic overlay selection and placement do not require cryptographic randomness.
+        private void SpawnScreenOverlaySprite(Rectangle viewport)
         {
-            if (_screenEmojis.Count >= MaximumVisibleEmojis)
+            if (_screenOverlaySprites.Count >= MaximumVisibleOverlaySprites)
             {
                 return;
             }
 
+            (Texture2D texture, Rectangle sourceRectangle) = GetRandomOverlaySprite();
             int minimumX = viewport.Left + 24;
-            int maximumX = Math.Max(minimumX, viewport.Right - EmojiDisplayWidth - 24);
+            int maximumX = Math.Max(minimumX, viewport.Right - MaximumOverlaySpriteSize - 24);
             int minimumY = viewport.Top + 100;
-            int maximumY = Math.Max(minimumY, viewport.Bottom - EmojiDisplayHeight - 24);
+            int maximumY = Math.Max(minimumY, viewport.Bottom - MaximumOverlaySpriteSize - 24);
             int x = _random.Next(minimumX, maximumX + 1);
             int y = _random.Next(minimumY, maximumY + 1);
-            _screenEmojis.Add(new ScreenEmoji(
+            _screenOverlaySprites.Add(new ScreenOverlaySprite(
                 new Vector2(x, y),
-                _random.Next(EmojiSpriteSheetColumns * EmojiSpriteSheetRows)));
+                texture,
+                sourceRectangle));
+        }
+
+        private (Texture2D Texture, Rectangle SourceRectangle) GetRandomOverlaySprite()
+        {
+            switch (_random.Next(8))
+            {
+                case 0:
+                    return (_blockTexture, new Rectangle(17, 16, 16, 16));
+                case 1:
+                    return (_blockTexture, new Rectangle(298, 78, 16, 16));
+                case 2:
+                    return (_blockTexture, new Rectangle(51, 16, 16, 16));
+                case 3:
+                    return (_enemyTexture, new Rectangle(23, 47, 16, 16));
+                case 4:
+                    return (_enemyTexture, new Rectangle(407, 103, 16, 23));
+                case 5:
+                    return (_itemTexture, new Rectangle(0, 8, 16, 16));
+                case 6:
+                    return (_itemTexture, new Rectangle(32, 8, 16, 16));
+                default:
+                    return (_itemTexture, new Rectangle(106, 8, 16, 16));
+            }
         }
 #pragma warning restore CA5394
 
-        private void DrawEmojiOverlays(SpriteBatch spriteBatch)
+        private void DrawScreenOverlays(SpriteBatch spriteBatch)
         {
-            foreach (ScreenEmoji emoji in _screenEmojis)
+            foreach (ScreenOverlaySprite overlaySprite in _screenOverlaySprites)
             {
-                float fadeIn = Math.Clamp(emoji.Age / 0.2f, 0f, 1f);
+                float fadeIn = Math.Clamp(overlaySprite.Age / 0.2f, 0f, 1f);
                 float fadeOut = Math.Clamp(
-                    (EmojiLifetimeSeconds - emoji.Age) / 0.45f,
+                    (ScreenOverlayLifetimeSeconds - overlaySprite.Age) / 0.45f,
                     0f,
                     1f);
                 float opacity = fadeIn * fadeOut * 0.88f;
-                Vector2 position = emoji.Position
-                    + new Vector2((float)Math.Sin(emoji.Age * 3f) * 3f, -emoji.Age * 8f);
-                int sourceWidth = _emojiSpriteSheet.Width / EmojiSpriteSheetColumns;
-                int sourceHeight = _emojiSpriteSheet.Height / EmojiSpriteSheetRows;
-                Rectangle source = new Rectangle(
-                    (emoji.Type % EmojiSpriteSheetColumns) * sourceWidth,
-                    (emoji.Type / EmojiSpriteSheetColumns) * sourceHeight,
-                    sourceWidth,
-                    sourceHeight);
+                Vector2 position = overlaySprite.Position
+                    + new Vector2((float)Math.Sin(overlaySprite.Age * 3f) * 3f, -overlaySprite.Age * 8f);
                 Rectangle destination = new Rectangle(
                     (int)position.X,
                     (int)position.Y,
-                    EmojiDisplayWidth,
-                    EmojiDisplayHeight);
+                    overlaySprite.SourceRectangle.Width * OverlaySpriteScale,
+                    overlaySprite.SourceRectangle.Height * OverlaySpriteScale);
                 spriteBatch.Draw(
-                    _emojiSpriteSheet,
+                    overlaySprite.Texture,
                     destination,
-                    source,
+                    overlaySprite.SourceRectangle,
                     Color.White * opacity);
             }
         }
