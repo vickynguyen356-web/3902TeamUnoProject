@@ -16,6 +16,7 @@ float TimeSeconds;
 float ScreenPass;
 float FisheyeIntensity;
 float BlurIntensity;
+float CaveDarkness;
 float2 ViewportSize;
 
 sampler TextureSampler = sampler_state
@@ -106,6 +107,7 @@ float4 PixelShaderFunction(PixelShaderInput input) : COLOR0
         saturatedColor,
         saturatedColor * TintColor,
         effectStrength * 0.82);
+    tintedColor *= 1.0 - saturate(CaveDarkness) * screenPass;
     float insideView = step(0.0, textureCoordinate.x)
         * step(textureCoordinate.x, 1.0)
         * step(0.0, textureCoordinate.y)

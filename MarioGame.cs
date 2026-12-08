@@ -62,7 +62,6 @@ namespace TeamUno.Mario
             Texture2D blockTexture = Content.Load<Texture2D>("Sprites/bricksobstacles");
             Texture2D tileSheetTexture = Content.Load<Texture2D>("Sprites/BlockTileSheet");
             Texture2D bowserJumpscareTexture = TryLoadTexture("Sprites/BowserJumpscare");
-            Texture2D emojiSpriteSheet = Content.Load<Texture2D>("Sprites/marioemojisspritesheet");
 
             ProjectileFactory.Initialize(enemyTexture, itemTexture);
             EnemyFactory.Initialize(enemyTexture, tileSheetTexture, enemyIdTexture);
@@ -99,8 +98,8 @@ namespace TeamUno.Mario
                 blockTexture,
                 tileSheetTexture,
                 enemyTexture,
+                itemTexture,
                 bowserJumpscareTexture,
-                emojiSpriteSheet,
                 Content.Load<Effect>("Effects/WorldVisualEffects"));
         }
 
