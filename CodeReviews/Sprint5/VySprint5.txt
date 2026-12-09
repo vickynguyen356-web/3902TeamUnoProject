@@ -1,0 +1,35 @@
+READABILITY REVIEW
+
+Author of review: Vy Nguyen
+Date: December 8, 2026
+Sprint: 5
+File reviewed: LevelParser.cs 
+Author of code: Isha
+Minutes spent: 25
+
+Overall, the variable and method names are descriptive and their purpose is clear. The code is organized into logical sections and flows well. 
+The logic of the code has good separation of responsibilities, such as WarpPipeParser and EnemySpawnParser. The XML summary explains the purpose
+of the class and its methods without providiing too much unnecessary detail. 
+
+If there were more comments to explain the reasoning behind certain decisions, it would help future developers understand the code better and quicker.
+ParseLevel() is a long method and does a lot of work. It could be broken down into smaller methods to improve readability and maintainability. There are also
+a lot of arguments being passed into certain methods, like AddWarpPipe(). It could be beneficial to group related data into a class or struct to reduce the 
+number of parameters and make the code easier to read.
+
+CODE QUALITY REVIEW
+
+Author of review: Vy Nguyen
+Date: December 8, 2026
+Sprint: 5
+File reviewed: TrollLevelBehavior.cs
+Author of code: Isha
+
+TrollLevelBehavior uses private helper methods and keeps implementation hidden. It also has meaningful constants in place of magic numbers and 
+descriptive variable names. The class uses TrollSettings to determine the behavior of the troll, which makes it easy to change the troll's behavior 
+without modifying the code. It also uses interfaces IBlock and IEnemy, so it's easy to swap out different implementations.
+
+Hypothetical change:
+The class itself has a large amount of responsibilities, like retreating and bobbing platforms, platforms ferrying away, enemy spawning, and 
+player movement effects. It could be beneficial to break this class into smaller classes that handle each of these responsibilities separately. 
+For example, a TrollGravityBehavior class would handle gravity manipulation and player movement effects. Then, each class has a more focused
+responsbility.
