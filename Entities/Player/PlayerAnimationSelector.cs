@@ -65,11 +65,6 @@ namespace TeamUno.Mario.Entities.Player
                 return EntityAnimationState.SwimJump;
             }
 
-            if (isGrounded && Math.Abs(velocity.X) > MinimumRunningSpeed)
-            {
-                return EntityAnimationState.SwimWalk;
-            }
-
             return EntityAnimationState.Swim;
         }
 

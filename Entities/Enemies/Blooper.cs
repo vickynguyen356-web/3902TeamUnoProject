@@ -8,6 +8,7 @@ namespace TeamUno.Mario.Entities.Enemies
     {
         private const int BlooperWidth = 48;
         private const int BlooperHeight = 96;
+        private const float ActivationDistance = 480f;
         private const float ChargeSpeed = 540f;
         private const float ChargeDuration = 0.5f;
         private const float ChargeInterval = 1f;
@@ -18,6 +19,7 @@ namespace TeamUno.Mario.Entities.Enemies
         private float _chargeTimeRemaining;
         private float _passiveFallSpeed;
         private bool _isCharging;
+        private bool _hasActivated;
 
         public Vector2? ListenerPosition { get; set; }
 
@@ -63,6 +65,17 @@ namespace TeamUno.Mario.Entities.Enemies
             float elapsedSeconds = System.Math.Min(
                 (float)gameTime.ElapsedGameTime.TotalSeconds, 1f / 30f);
 
+            if (!IsDead && !_hasActivated)
+            {
+                if (!ListenerPosition.HasValue
+                    || System.Math.Abs(ListenerPosition.Value.X - Bounds.Center.X) > ActivationDistance)
+                {
+                    return;
+                }
+
+                _hasActivated = true;
+            }
+
             if (!IsDead)
             {
                 if (_isCharging)
@@ -106,7 +119,7 @@ namespace TeamUno.Mario.Entities.Enemies
                 return;
             }
 
-            if (_isCharging)
+            if (!_hasActivated || _isCharging)
             {
                 return;
             }

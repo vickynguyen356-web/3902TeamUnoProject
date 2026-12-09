@@ -12,6 +12,7 @@ namespace TeamUno.Mario.World
     internal class GameRenderer : IDisposable
     {
         private const float UnderwaterOpacity = 0.82f;
+        private const float SlowdownNoticeSeconds = 1.5f;
         private const float ScreenOverlayLifetimeSeconds = 2.8f;
         private const int MaximumVisibleOverlaySprites = 4;
         private const int OverlaySpriteScale = 3;
@@ -123,6 +124,7 @@ namespace TeamUno.Mario.World
             DrawTransitionOverlay(spriteBatch, session, viewport);
             if (session.State == GameSessionState.Playing)
             {
+                DrawSlowdownNotice(spriteBatch, session, font);
                 DrawBowserJumpscare(spriteBatch, session.Level.Jumpscare, viewport);
             }
             spriteBatch.End();
@@ -378,6 +380,19 @@ namespace TeamUno.Mario.World
 
                 spriteBatch.Draw(_tileSheetTexture, tile.Bounds, tile.SourceRectangle, Color.White);
             }
+        }
+
+        private static void DrawSlowdownNotice(SpriteBatch spriteBatch, GameSession session, SpriteFont font)
+        {
+            if (!session.Player.IsSlowedByItem || session.Player.SlowdownElapsedSeconds >= SlowdownNoticeSeconds)
+            {
+                return;
+            }
+
+            Rectangle bounds = session.Player.Bounds;
+            Vector2 aboveMario = new Vector2(bounds.Center.X, bounds.Top - font.LineSpacing - 8);
+            Vector2 screenPosition = Vector2.Transform(aboveMario, GetWorldTransform(session));
+            DrawCenteredText(spriteBatch, font, "Slowed!", (int)screenPosition.X, (int)screenPosition.Y, Color.Gold);
         }
 
         private void DrawHud(SpriteBatch spriteBatch, GameSession session, MenuScreen menu, SpriteFont font, Rectangle viewport)

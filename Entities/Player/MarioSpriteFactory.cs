@@ -55,7 +55,6 @@ namespace TeamUno.Mario.Entities.Player
                 CreateFrame(127, 88, 16, 29, 262, 88),
                 CreateFrame(152, 88, 16, 29, 237, 88),
                 CreateFrame(180, 88, 16, 29, 209, 88));
-            SpriteAnimation swimWalk = CreateRunAnimation(PlayerForm.Super, 0.25f);
             SpriteAnimation climb = new SpriteAnimation(0.15f,
                 CreateFrame(1, 88, 14, 30, 390, 88),
                 CreateFrame(28, 89, 14, 27, 363, 89));
@@ -70,7 +69,6 @@ namespace TeamUno.Mario.Entities.Player
                 { EntityAnimationState.Dead, dead },
                 { EntityAnimationState.ThrowFireball, throwFireball },
                 { EntityAnimationState.Swim, swim },
-                { EntityAnimationState.SwimWalk, swimWalk },
                 { EntityAnimationState.SwimJump, swimJump },
                 { EntityAnimationState.Drift, new SpriteAnimation(
                     1f,
@@ -97,7 +95,6 @@ namespace TeamUno.Mario.Entities.Player
                 CreateFrame(120, 30, 14, 15, 271, 30),
                 CreateFrame(150, 30, 14, 15, 241, 30),
                 CreateFrame(180, 30, 15, 15, 210, 30));
-            SpriteAnimation swimWalk = CreateRunAnimation(PlayerForm.Small, 0.25f);
             SpriteAnimation climb = new SpriteAnimation(0.15f,
                 CreateFrame(30, 30, 14, 16, 361, 30),
                 CreateFrame(61, 30, 13, 15, 331, 30));
@@ -112,7 +109,6 @@ namespace TeamUno.Mario.Entities.Player
                 { EntityAnimationState.Dead, dead },
                 { EntityAnimationState.ThrowFireball, throwFireball },
                 { EntityAnimationState.Swim, swim },
-                { EntityAnimationState.SwimWalk, swimWalk },
                 { EntityAnimationState.SwimJump, swimJump },
                 { EntityAnimationState.Drift, new SpriteAnimation(
                     1f,
@@ -141,7 +137,6 @@ namespace TeamUno.Mario.Entities.Player
                 CreateFrame(127, 158, 16, 29, 262, 158),
                 CreateFrame(152, 158, 16, 29, 237, 158),
                 CreateFrame(180, 158, 16, 29, 209, 158));
-            SpriteAnimation swimWalk = CreateRunAnimation(PlayerForm.Fire, 0.25f);
             SpriteAnimation climb = new SpriteAnimation(0.15f,
                 CreateFrame(1, 158, 14, 30, 390, 158),
                 CreateFrame(28, 159, 14, 27, 363, 159));
@@ -156,7 +151,6 @@ namespace TeamUno.Mario.Entities.Player
                 { EntityAnimationState.Dead, dead },
                 { EntityAnimationState.ThrowFireball, throwFireball },
                 { EntityAnimationState.Swim, swim },
-                { EntityAnimationState.SwimWalk, swimWalk },
                 { EntityAnimationState.SwimJump, swimJump },
                 { EntityAnimationState.Drift, new SpriteAnimation(
                     1f,

@@ -93,6 +93,10 @@ namespace TeamUno.Mario.Entities.Player
             get { return !_isUnderwater && _swimItemTimeRemaining > 0f; }
         }
 
+        public bool IsSlowedByItem => _slowItemTimeRemaining > 0f;
+
+        public float SlowdownElapsedSeconds => SlowItemDurationSeconds - _slowItemTimeRemaining;
+
         public bool IsSwimming
         {
             get
@@ -310,7 +314,7 @@ namespace TeamUno.Mario.Entities.Player
 
         internal void StartItemSlowdown()
         {
-            if (_slowItemTimeRemaining <= 0f)
+            if (!IsSlowedByItem)
             {
                 _velocity.X *= SlowItemSpeedMultiplier;
             }
@@ -537,7 +541,7 @@ namespace TeamUno.Mario.Entities.Player
             }
 
             float speedMultiplier = SpeedMultiplier;
-            if (_slowItemTimeRemaining > 0f)
+            if (IsSlowedByItem)
             {
                 speedMultiplier *= SlowItemSpeedMultiplier;
             }
@@ -705,9 +709,8 @@ namespace TeamUno.Mario.Entities.Player
                 && MovementInput != 0f
                 && _velocity.X * MovementInput < -1f;
             Vector2 animationVelocity = new Vector2(_velocity.X, _velocity.Y * GravityDirection);
-            bool useGroundedAnimation = IsGrounded && !IsSwimmingOnLand;
             _stateMachine.UpdateAnimationState(
-                useGroundedAnimation,
+                IsGrounded,
                 animationVelocity,
                 IsSlidingOnFlagpole || IsClimbingVine,
                 IsSwimming,

@@ -13,7 +13,6 @@ namespace TeamUno.Mario.Interfaces
         Fireball,
         SpitFire,
         Swim,
-        SwimWalk,
         SwimJump,
         Drift,
         Climb,
