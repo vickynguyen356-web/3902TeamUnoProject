@@ -38,6 +38,10 @@ Collectible and item grids accept `fire-flower`, `coin`, `one-up`, `star`,
 layers; for example, `blooper` is an enemy marker while `fire-flower` is an
 item marker.
 
+Placed-item grids also accept `goomba-mushroom`, `swim-mushroom`, `decoy-coin`,
+`life-loss-mushroom`, and `slow-fire-flower`. Each World 5 area has at least one fixed decoy coin and
+a selection of the other pickups.
+
 Numeric tile IDs remain supported in every grid. Use them for decorative
 tiles, alternate atlas artwork, or any tile without a named alias. Background
 and above-foreground grids are primarily visual and usually use numeric atlas

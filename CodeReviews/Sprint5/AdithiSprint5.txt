@@ -1,0 +1,49 @@
+Author of code review: Adithi Math
+Date of code review: 12/07/2026
+Sprint number: 5
+
+Entities/Enemies/BulletBill.cs
+============================
+
+Name of .cs file reviewed: Entities/Enemies/BulletBill.cs
+Sprint 5 author reviewed: Isha Roy
+Commit reviewed: 0d3308f
+
+READABILITY REVIEW
+
+Comments:
+Update is easy to follow because it checks when the Bullet Bill should start homing and leaves the turning math in UpdateHoming. I would rename ListenerPosition to TargetPosition because it took me a second to realize that the listener is Mario.
+
+CODE QUALITY REVIEW
+
+Comments:
+The turn limit makes the Bullet Bill curve toward Mario, and the speed cap keeps it from getting faster forever. The distance check also stops it from trying to turn when it is almost exactly on top of Mario.
+
+Hypothetical change:
+If we wanted some Bullet Bills to fly straight in the same level, I would give each one a setting for whether it can home. I would test both kinds with Mario above them and then behind them.
+
+---
+
+Author of code review: Adithi Math
+Date of code review: 12/02/2026
+Sprint number: 5
+
+World/Level/TrollPipeSuction.cs
+=============================
+
+Name of .cs file reviewed: World/Level/TrollPipeSuction.cs
+Author of .cs file: Jake Hanna
+Commit reviewed: 7481a36
+
+READABILITY REVIEW
+
+Comments:
+Names like PipePullDistance and FlagPullRange make it clear that the flagpole trap can pull Mario from farther away. Update is a little harder to follow because the two kinds of suction are checked in the same loop. I would move the regular pipe's distance and height checks into a small helper.
+
+CODE QUALITY REVIEW
+
+Comments:
+The pipe only requests travel once Mario is centered and close to the top, which gives the pull animation time to happen first. One case I would check is a pipe without a destination right before the flagpole. The constructor can pick it for the trap, but Update skips it, so a working pipe farther back would never get picked. I would use the same destination check when choosing the flagpole pipe.
+
+Hypothetical change:
+If we add another automatic pipe near the flagpole, I would test which one gets picked, whether the regular pipe still works, and whether both pulls are skipped when gravity is reversed.

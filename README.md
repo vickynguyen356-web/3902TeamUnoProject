@@ -1,13 +1,24 @@
 # CSE 3902 — Team Uno Mario
 
-## Sprint 4
+## About the Game
 
 Root namespace: `TeamUno.Mario`
 
-Our project is a Mario game built with C# and MonoGame. This sprint, we worked on finishing more of the game and fixing behavior from Sprint 3. We added music and sound effects, a heads up display, pause and menu controls, better testing rooms, and game-over and replay behavior. We also improved Mario, fireballs, and block sizing, and added basic swimming.
+Our team built a Mario game in C# and MonoGame. Mario can explore levels, collect power-ups, fight enemies, and travel through pipes and vines. The game includes keyboard and gamepad controls, a pause menu, a heads-up display, and test areas for trying out specific mechanics. The main World 5 campaign adds traps, unusual pickups, and Deep Fry effects that change the graphics and audio as you play.
 
-The game opens on a title screen. Press Enter or Space to start in the overworld with Fire Mario. Mario can change forms through item pickups and damage. Replaying after Game Over starts him as Small Mario.
+Press Enter or Space at the title screen to start World 5-1 as Fire Mario. Use **Esc → Select level** to try another area.
 
+## Build and Run
+
+Open a terminal in the project folder. Install the **.NET 10 SDK (10.0.401 or a compatible newer .NET 10 SDK)**. This checkout uses the SDK version in `global.json` and targets `net9.0`.
+
+```sh
+dotnet --version
+dotnet build 3902TeamUnoProject.csproj
+dotnet run --project 3902TeamUnoProject.csproj
+```
+
+Building the Deep Fry shader requires Wine on macOS and Linux. On Apple Silicon Macs, Wine also requires Rosetta.
 
 ## Controls
 
@@ -51,11 +62,11 @@ With a gamepad, use the left stick or D-pad to move, A to jump or swim, X to thr
 
 ## Features
 
-**Mario:** Mario can move, jump, fall, crouch, climb vines, and throw fireballs in Fire form. He accelerates and brakes gradually, including when reversing or releasing sprint. Sprinting raises his top speed and uses a faster run cycle with the correct facing-direction sprites. His animations change with his action, facing direction, and form. Mario can only jump when grounded and not crouching. Small Mario cannot crouch.
+**Mario:** Mario can move, jump, fall, crouch, climb vines, and throw fireballs in Fire form. He accelerates and brakes gradually, including when reversing or releasing sprint. Sprinting raises his top speed and uses a faster run cycle with the correct facing-direction sprites. His animations change with his action, facing direction, and form. On land, Mario can jump when grounded and not crouching. Small Mario cannot crouch.
 
-Mario lands on blocks and stops at their sides. A mushroom grows Small Mario without downgrading Fire Mario. A fire flower changes him to Fire Mario. Damage changes a larger Mario to Small Mario, and Small Mario dies when hit. After taking damage, Mario has 2.5 seconds of protection and flashes to show it is active. His walking animation is also faster than in Sprint 3.
+Mario lands on blocks and stops at their sides. A mushroom grows Small Mario without downgrading Fire Mario. A fire flower changes him to Fire Mario. Damage changes a larger Mario to Small Mario, and Small Mario dies when hit. After taking damage, Mario has 2.5 seconds of protection and flashes to show it is active.
 
-**Items:** The game includes 6 item types:
+**Items:** The regular items include:
 
 - Mushroom and 1-Up Mushroom move, land on blocks, and turn at walls.
 - Fire Flower and Floating Coin stay at their positions and animate.
@@ -65,6 +76,8 @@ Mario lands on blocks and stops at their sides. A mushroom grows Small Mario wit
 Collected items disappear and apply their effect once, including floating coins while Mario is swimming underwater. Coins add to the coin count, and 1-ups add a life. A block coin gives a coin when the block releases it, so touching its animation does not count it again.
 
 A star gives Mario 10 seconds of invincibility. He changes colors to signal it is active and defeats enemies when in contact. Another star restarts the timer. The effect ends when its timer runs out or the game resets. Items that leave the level are removed.
+
+**World 5 pickups:** The Goomba-colored mushroom works like a regular power-up. The blue mushroom lets Mario swim on land for 10 seconds, and holding Jump repeats the swim stroke. The decoy coin hops away 3 times, then jumps behind Mario and can be collected after landing. The purple mushroom can take one life per run. The gray Fire Flower slows Mario's horizontal speed for 5 seconds. The levels have different mixes of pickups, and Lakitu can also throw items.
 
 **Blocks:** The types are Brick, Question, Used, Ground, Pipe, Solid, FlagPole, Empty, Platform, Vine, and Invisible. Question blocks release their item when hit from below and become Used. Invisible blocks only respond from below until revealed. Larger Mario can break bricks, which show a breaking animation before being removed.
 
@@ -78,33 +91,33 @@ Hammer Bro can jump and stops to throw hammers before turning. Bowser fires duri
 
 **Projectiles:** Mario's fireballs bounce on the floor and disappear against walls. He can have up to 2 active fireballs, with a quick cooldown between shots. Bowser's fire travels horizontally, and hammers follow an arc. Enemy projectiles damage Mario and disappear with contact unless star power protects him. Moving shells turn at walls and can break bricks. Fireballs can destroy shells, and shell collisions remove both shells when at least 1 is moving.
 
-**Areas and Camera:** The overworld has blocks, pickups, enemies, a floor gap, vines, and pipes connected to the underground area. The underground area has its own objects and return pipes. Completing the overworld flagpole leads to Bowser Party, an extra area with rows of platforms and Bowsers. The flagpole leads to the win screen.
+**Areas and Camera:** The camera follows Mario horizontally as he explores an area. Pipes and vines can move the camera to a new starting position, and some pipes lock it in place for their destination. During Deep Fry, the camera can also sway as the heat rises.
 
-The camera follows Mario horizontally. F1–F9 let the user reach areas or test sections without walking through the whole level. The pause menu also lets you choose an area or testing spot.
+The earlier overworld and underground areas are still available. They have their own blocks, enemies, and connected pipes, and the earlier overworld leads to Bowser Party. Use **Select level** to jump to an area or **Test spots** to check a specific mechanic. F1–F9 are shortcuts to the earlier areas and test spots listed above.
 
-**Swimming:** Choose Select level in the pause menu, then underwater. Use the normal movement keys and tap W, Up, or Space repeatedly to swim upward. This is a small area for demonstrating swimming and testing, not a fully built-out underwater level.
+**World 5 and Deep Fry:** The main campaign starts in 5-1 and includes moving platforms, pipe traps, gravity changes, invisible blocks, and a retreating flagpole. The Heat display shows the Deep Fry stage. The heat rises as you play, changing the graphics and music.
 
-**Progress and Game States:** The Heads up display shows the current area, score, coins, lives, and remaining time. The game starts with 0 coins and 3 lives. Collecting 100 coins resets the coin count to 0 and gives an extra life. Death takes 1 life, pauses, and respawns Small Mario at the level's starting area. Losing all lives shows Game Over. The game also has a pause menu, level-clear sequence, and win screen. Press Enter or R on Game Over or the win screen to replay. Replaying resets progress, restores Small Mario, and returns to the starting area.
+**Swimming:** Choose Select level in the pause menu, then underwater. Use the movement keys and tap W, Up, or Space to swim upward. This separate test area has a Blooper, a decoy coin, and hidden coin blocks.
+
+**Progress and Game States:** The Heads up display shows the current area, score, coins, lives, and remaining time. The current build uses unlimited lives. Death pauses the game and respawns Small Mario at the level's starting area. The purple mushroom still shows its one-life penalty in the HUD. The game also has a pause menu, level-clear sequence, and win screen. Press Enter or R on Game Over or the win screen to replay. Replaying resets progress, restores Small Mario, and returns to the starting area.
 
 ## Code Design and Tools
 
 The project uses interfaces to define common actions for players, items, enemies, and sprites. Commands connect keyboard input to game actions. Factories create items, enemies, projectiles, and sprites.
 
-`GameSession` owns Mario, the camera, game progress, the collision system, and the session state. It handles area changes, death, pause, and level completion. `Level` owns the blocks, items, enemies, and projectiles for the active area. Area layouts and spawn points are defined in `World/LevelLayouts.cs`.
+`GameSession` owns Mario, the camera, game progress, the collision system, and the session state. It handles area changes, death, pause, and level completion. `Level` owns the blocks, items, enemies, and projectiles for the active area. The main campaign uses level files in `World/LevelData`.
 
 The collision system checks object pairs and calls the matching handler. Handlers change the objects through their methods. Shared behavior stays in base classes, while each item or enemy keeps its own movement and animation behavior. Mario's state machine handles forms, transitions, and the star timer. A Draw overload lets Mario use changing colors while other objects keep their normal draw calls.
 
-The project uses Git/GitHub and MonoGame's Content Builder. Code reviews are stored in CodeReviews. The Documentation folder includes code analysis results and sprint reflections. The Sprint 4 reflection includes the board progress chart.
+The project uses Git/GitHub and MonoGame's Content Builder. Code reviews are stored in CodeReviews. The Documentation folder includes code analysis results and sprint reflections.
 
 Hold **Left Shift** or the gamepad **Right Trigger** while moving to sprint. Jump height varies with the jump button: releasing it during ascent shortens the jump. Character, enemy, item, and projectile sprites use the same 3× source-tile scale as the 48-pixel level tiles.
 
-## Imported Level Data
+## Level Data
 
-`World/LevelParser.cs` loads the World1-1 through World8-4 folders in `World/LevelData` and starts the game in World1-1. CSV coordinates are scaled to the game's 48-pixel tile size. Level grids accept readable, layer-specific tile names as well as numeric atlas IDs; see [World/LevelData/README.md](World/LevelData/README.md) for the authoring guide. The parser reads foreground collision tiles, collectibles, enemy markers, start positions, next-level links, and warp-pipe destinations. It groups vertical and attached sideways pipe tiles into complete pipes, renders pipe tops and bodies from the block atlas, and uses authored targets, camera coordinates, and freeze-camera settings for pipe transitions. Same-level warps relocate Mario without rebuilding the active level; cross-level warps load the authored destination area. Collectible markers embedded in question, brick, and invisible blocks are released when the block is hit. It also exposes the authored moving-platform, fire-bar, pulley-platform, and floating-text records through spawn-definition classes.
+`World/Parsing/LevelParser.cs` loads the level folders in `World/LevelData`. CSV coordinates are scaled to the game's 48-pixel tile size. Level grids accept readable, layer-specific tile names as well as numeric atlas IDs; see [World/LevelData/README.md](World/LevelData/README.md) for the authoring guide. The parser reads foreground collision tiles, collectibles, enemy markers, start positions, next-level links, and warp-pipe destinations. It groups vertical and attached sideways pipe tiles into complete pipes, renders pipe tops and bodies from the block atlas, and uses authored targets, camera coordinates, and freeze-camera settings for pipe transitions. Same-level warps relocate Mario without rebuilding the active level; cross-level warps load the authored destination area. Collectible markers embedded in question, brick, and invisible blocks are released when the block is hit. It also exposes the authored moving-platform, fire-bar, pulley-platform, and floating-text records through spawn-definition classes.
 
-The renderer draws the CSV background, foreground, and above-foreground layers, as well as animated moving platforms and Fire Bars. The parser only turns recognized tile IDs into gameplay objects. Blocks, platforms, pipes, and flagpoles use the `Content/Sprites/bricksobstacles.png` atlas; underground block sprites use the atlas's horizontal palette offset. The level tile sheet color key matches the source image so transparent tile corners do not draw as solid backgrounds.
-
+LevelParser.cs loads levels from the CSV files in World/LevelData. These files define the layout, where Mario starts, and where enemies, items, and platforms appear. They also control where pipes lead and which level comes next.
 ## Known Bugs and Limitations
 
 - Mario can get stuck or appear to twitch at the floor gap's edge. The landing check can treat edge contact as support
-- The underwater area is mainly for testing swimming and has only a small amount of level content
