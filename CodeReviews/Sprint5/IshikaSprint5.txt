@@ -1,0 +1,35 @@
+Author of code review: Ishika
+Date of code review: 12/08/26
+Sprint number: 5
+Name of .cs file reviewed: TrollLevelBehavior.cs
+Author of .cs file: Isha
+Minutes taken for review: 20
+Readability:
+The constants make the movement values and trigger distances easy to identify, and method names such as MoveRetreatingPlatforms, MoveBobbingPlatforms, and MoveFlagpole clearly separate the behaviors. The checks in ApplyMovement are also grouped by setup, movement speed, and gravity so the method is easier to follow.
+
+Constructor and UpdateObjects carry a lot of responsibility. Constructor scans all level blocks to find several kinds of triggers and enemies, and UpdateObjects invokes all of the troll behaviors in sequence. It would be easier to maintain if the block lookup and initialization were split into smaller methods.
+
+Code quality:
+The behavior is driven from named troll settings instead of hard-coded values, and the use of dictionaries keeps platform-specific travel, direction, and height state separate. Return checks for disabled trolls, deleted blocks, changing form, and a sliding or dead player help prevent stale objects from continuing to move.
+
+Platform retreat and bobbing depend on overlapping state such as jump history, takeoff bounds, and previous player bounds. If the player jumps through a fast-moving platform or frame timing is delayed, GetPlatformJumpDirection may miss the trigger or calculate it using stale bounds. Also, MoveRetreatingPlatforms can stop only when its travel limit is reached, so a platform at a level boundary receives no farther movement but still remains in the traveled state. Testing the triggers with variable frame rates and near level boundaries would help find timing and boundary issues.
+
+Hypothetical change:
+If the flagpole is changed to move vertically instead of horizontally, UpdateObjects and MoveFlagpole would need a shared retreat-state type that could track both axes, and the flag and possible enemy spawns would need to follow the new position. Tests should include normal horizontal retreats, the final retreat limit, gravity-reversed movement, deleted flag parts, and Bowser's boss-area removal behavior.
+
+Author of code review: Ishika
+Date of code review: 12/07/26
+Sprint number: 5
+Name of .cs file reviewed: TimedProjectileAttack.cs
+Author of .cs file: Adithi
+Minutes taken for review: 15
+Readability:
+The class is small and focused: Start begins an attack, Cancel stops it, and Update advances the timer and invokes the projectile callback once. The names for the elapsed time, duration, release time, and callback make the state machine easy to understand.
+
+Code quality:
+Separating the timer from Bowser and HammerBro attack logic keeps each enemy free from duplicate timing code. IsActive and the Update return value make it clear whether an attack is running and whether it has finished, and _hasReleased prevents the projectile callback from firing multiple times.
+
+Update allows elapsedSeconds to be negative or releaseTime/duration to be invalid constructor values, and it does not reset IsActive or the elapsed state when Cancel is called. Cancel is safe in the current callers because Update skips cancelled attacks, but a second Start correctly resets the state. If a frame crosses both releaseTime and duration, Update may finish the attack after invoking the callback; that is probably acceptable, but should be an explicit contract. Tests should cover cancellation, restarting, release on exact thresholds, and elapsed durations shorter or longer than the release time.
+
+Hypothetical change:
+If a projectile attack needs a wind-up animation that ends even when no projectile should be released, the update contract would need to distinguish "animation finished" from "attack completed." The callback could remain optional, with validation requiring releaseTime <= duration and elapsed time not negative. Add tests for exact boundary timings, a cancelled attack, reusing the helper for a new attack, and a duration shorter than the release time.
