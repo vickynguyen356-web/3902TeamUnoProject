@@ -24,6 +24,8 @@ namespace TeamUno.Mario.Collision
         public CollisionSide Side { get; }
         public int OverlapWidth { get; }
         public int OverlapHeight { get; }
+        /// <summary>Whether the first object crossed the second between frames.</summary>
+        public bool IsSwept { get; }
 
         /// <summary>
         /// Where the first object was before this frame's movement.
@@ -31,12 +33,18 @@ namespace TeamUno.Mario.Collision
         /// </summary>
         public Rectangle FirstPreviousBounds { get; }
 
-        public CollisionInfo(CollisionSide side, int overlapWidth, int overlapHeight, Rectangle firstPreviousBounds)
+        public CollisionInfo(
+            CollisionSide side,
+            int overlapWidth,
+            int overlapHeight,
+            Rectangle firstPreviousBounds,
+            bool isSwept = false)
         {
             Side = side;
             OverlapWidth = overlapWidth;
             OverlapHeight = overlapHeight;
             FirstPreviousBounds = firstPreviousBounds;
+            IsSwept = isSwept;
         }
     }
 }

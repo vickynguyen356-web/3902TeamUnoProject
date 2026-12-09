@@ -94,7 +94,7 @@ namespace TeamUno.Mario.Entities.Blocks
         {
             new Rectangle(0, 196, 16, 16),
             new Rectangle(17, 196, 16, 16),
-            new Rectangle(34, 196, 16, 16)
+            new Rectangle(32, 196, 16, 16)
         };
 
         internal static Rectangle GetThemedSource(

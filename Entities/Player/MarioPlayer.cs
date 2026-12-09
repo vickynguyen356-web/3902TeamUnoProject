@@ -32,6 +32,9 @@ namespace TeamUno.Mario.Entities.Player
         private const float MaximumFallSpeed = 675f;
         private const float JumpVelocity = -657f;
         private const float JumpHoldAcceleration = -2225f;
+        private const float DeathLaunchVelocity = -700f;
+        private const float DeathGravity = 1400f;
+        private const float MaximumDeathFallSpeed = 900f;
 
         private float _damageInvulnerabilityTimeRemaining;
         private readonly PlayerStateMachine _stateMachine;
@@ -43,6 +46,7 @@ namespace TeamUno.Mario.Entities.Player
         private readonly Vector2 _startingPosition;
         private Vector2 _position;
         private Vector2 _velocity;
+        private float _deathAnimationVelocityY;
         private bool _isGrounded;
         private bool _isUnderwater;
         private float _swimItemTimeRemaining;
@@ -702,6 +706,27 @@ namespace TeamUno.Mario.Entities.Player
             ClearInputRequests();
         }
 
+        internal void BeginDeathAnimation()
+        {
+            _velocity = Vector2.Zero;
+            _deathAnimationVelocityY = DeathLaunchVelocity;
+        }
+
+        internal void UpdateDeathAnimation(float elapsedSeconds)
+        {
+            if (!IsDead || elapsedSeconds <= 0f)
+            {
+                return;
+            }
+
+            Position = new Vector2(
+                Position.X,
+                Position.Y + _deathAnimationVelocityY * elapsedSeconds);
+            _deathAnimationVelocityY = Math.Min(
+                MaximumDeathFallSpeed,
+                _deathAnimationVelocityY + DeathGravity * elapsedSeconds);
+        }
+
         internal void UpdateAnimation(GameTime gameTime)
         {
             bool isDrifting = IsGrounded
@@ -743,6 +768,7 @@ namespace TeamUno.Mario.Entities.Player
             _isUnderwater = false;
             Position = _startingPosition;
             _velocity = Vector2.Zero;
+            _deathAnimationVelocityY = 0f;
             ClearInputRequests();
             ClearProjectiles();
             ClearPipeEntryRequest();

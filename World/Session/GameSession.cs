@@ -14,6 +14,7 @@ namespace TeamUno.Mario.World
     internal class GameSession : IGameActions
     {
         private const float DeathDelaySeconds = 4f;
+        private const float DeathAnimationDelaySeconds = 1f;
         private const float LevelTimerDurationSeconds = 300f;
         private const string StarTheme = "Audio/SoundEffects/invincibilityTheme";
         private readonly CollisionSystem _collisionSystem;
@@ -26,6 +27,7 @@ namespace TeamUno.Mario.World
         private readonly LevelFinishSequence _levelFinish = new LevelFinishSequence();
         private PipeTransition _pipeTransition;
         private float _deathTimeRemaining;
+        private float _deathAnimationDelayRemaining;
         private bool _shouldExit;
         private bool _isStarThemePlaying;
         private bool _isMuted;
@@ -221,6 +223,12 @@ namespace TeamUno.Mario.World
             Level.ApplyTrollMovement(Player, elapsedSeconds, DeepFryStage > 0);
             Rectangle previousPlayerBounds = Player.Bounds;
             Player.UpdateState(elapsedSeconds);
+            if (previousPlayerBounds.Height != Player.Bounds.Height)
+            {
+                // A form resize preserves Mario's feet; it is not movement to sweep through collisions.
+                previousPlayerBounds = Player.Bounds;
+            }
+
             Player.UpdateVelocity(elapsedSeconds, isJumpHeld);
             Player.UpdatePosition(elapsedSeconds);
             if (Level.IsLavaAt(Player.Bounds))
@@ -383,7 +391,9 @@ namespace TeamUno.Mario.World
             Progress.LoseLife();
             State = GameSessionState.Dying;
             _deathTimeRemaining = DeathDelaySeconds;
+            _deathAnimationDelayRemaining = DeathAnimationDelaySeconds;
             Player.ClearControls();
+            Player.BeginDeathAnimation();
         }
 
         private void BeginBowserRescue()
@@ -398,6 +408,17 @@ namespace TeamUno.Mario.World
 
         private void UpdateDeath(GameTime gameTime, float elapsedSeconds)
         {
+            float animationElapsedSeconds = elapsedSeconds;
+            if (_deathAnimationDelayRemaining > 0f)
+            {
+                float delayElapsedSeconds = Math.Min(
+                    _deathAnimationDelayRemaining,
+                    animationElapsedSeconds);
+                _deathAnimationDelayRemaining -= delayElapsedSeconds;
+                animationElapsedSeconds -= delayElapsedSeconds;
+            }
+
+            Player.UpdateDeathAnimation(animationElapsedSeconds);
             Player.UpdateAnimation(gameTime);
             _deathTimeRemaining = _deathTimeRemaining - elapsedSeconds;
             if (_deathTimeRemaining > 0)

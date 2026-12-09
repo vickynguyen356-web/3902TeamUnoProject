@@ -38,6 +38,12 @@ namespace TeamUno.Mario.Collision.Handlers
             }
 
             Rectangle blockBounds = block.Bounds;
+            if (info.IsSwept)
+            {
+                ResolveSweptCollision(player, block, blockBounds, info.Side);
+                return;
+            }
+
             if (block.Type == BlockType.Invisible)
             {
                 ResolveHeadHit(player, block, blockBounds, info.FirstPreviousBounds);
@@ -179,6 +185,77 @@ namespace TeamUno.Mario.Collision.Handlers
             {
                 position.X = blockBounds.Right;
                 velocity.X = 0;
+            }
+            else
+            {
+                return;
+            }
+
+            player.ApplyMotion(position, velocity, player.IsGrounded);
+        }
+
+        private static void ResolveSweptCollision(
+            MarioPlayer player,
+            IBlock block,
+            Rectangle blockBounds,
+            CollisionSide side)
+        {
+            bool isLanding = player.IsGravityReversed
+                ? side == CollisionSide.Top
+                : side == CollisionSide.Bottom;
+            bool isHeadHit = player.IsGravityReversed
+                ? side == CollisionSide.Bottom
+                : side == CollisionSide.Top;
+
+            if (block.Type == BlockType.Platform && !isLanding)
+            {
+                return;
+            }
+
+            if (block.Type == BlockType.Invisible && !isHeadHit)
+            {
+                return;
+            }
+
+            Vector2 position = player.Position;
+            Vector2 velocity = player.Velocity;
+            if (isLanding)
+            {
+                position.Y = player.IsGravityReversed
+                    ? blockBounds.Bottom
+                    : blockBounds.Top - player.Bounds.Height;
+                velocity.Y = 0f;
+                player.ApplyMotion(position, velocity, isGrounded: true);
+                player.StopFlagpoleSlide();
+                block.ActivateMovingPlatform();
+                if (block.Type == BlockType.Spring)
+                {
+                    player.BounceFromSpring();
+                }
+
+                return;
+            }
+
+            if (isHeadHit)
+            {
+                position.Y = player.IsGravityReversed
+                    ? blockBounds.Top - player.Bounds.Height
+                    : blockBounds.Bottom;
+                velocity.Y = 0f;
+                player.ApplyMotion(position, velocity, isGrounded: false);
+                block.HitFromBelow(!player.IsSmall, player.IsSmall);
+                return;
+            }
+
+            if (side == CollisionSide.Right)
+            {
+                position.X = blockBounds.Left - player.Bounds.Width;
+                velocity.X = 0f;
+            }
+            else if (side == CollisionSide.Left)
+            {
+                position.X = blockBounds.Right;
+                velocity.X = 0f;
             }
             else
             {

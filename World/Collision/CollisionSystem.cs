@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using TeamUno.Mario.Collision.Handlers;
 using TeamUno.Mario.Entities.Blocks;
@@ -91,14 +92,21 @@ namespace TeamUno.Mario.World
 
             Level level = session.Level;
             MarioPlayer[] players = new MarioPlayer[] { session.Player };
+            IEnumerable<IBlock> visibleBlocks = level.Blocks
+                .Where(block => block.Type != BlockType.Invisible);
 
             ProcessDistinctPairs(level.Enemies, _enemyEnemyHandler);
-            Process(level.Enemies, level.Blocks, Rectangle.Empty, _enemyBlockHandler);
-            Process(level.Items, level.Blocks, Rectangle.Empty, _itemBlockHandler);
-            Process(level.Projectiles, level.Blocks, Rectangle.Empty, _projectileBlockHandler);
+            Process(level.Enemies, visibleBlocks, Rectangle.Empty, _enemyBlockHandler);
+            Process(level.Items, visibleBlocks, Rectangle.Empty, _itemBlockHandler);
+            Process(level.Projectiles, visibleBlocks, Rectangle.Empty, _projectileBlockHandler);
             ProcessDistinctPairs(level.Projectiles, _projectileProjectileHandler);
 
-            Process(players, level.Blocks, previousPlayerBounds, _marioBlockHandler);
+            Process(
+                players,
+                level.Blocks,
+                previousPlayerBounds,
+                _marioBlockHandler,
+                detectSweptCollision: true);
             Process(level.Enemies, level.Projectiles, Rectangle.Empty, _enemyProjectileHandler);
             Process(players, level.Enemies, previousPlayerBounds, _marioEnemyHandler);
             Process(players, level.Items, previousPlayerBounds, _marioItemHandler);
@@ -120,7 +128,8 @@ namespace TeamUno.Mario.World
             IEnumerable<TFirst> firsts,
             IEnumerable<TSecond> seconds,
             Rectangle firstPreviousBounds,
-            ICollisionHandler<TFirst, TSecond> handler)
+            ICollisionHandler<TFirst, TSecond> handler,
+            bool detectSweptCollision = false)
             where TFirst : ICollidable
             where TSecond : ICollidable
         {
@@ -147,7 +156,8 @@ namespace TeamUno.Mario.World
                         GetCollisionBounds(first),
                         GetCollisionBounds(second),
                         firstPreviousBounds,
-                        out info))
+                        out info,
+                        detectSweptCollision))
                     {
                         pairs.Add((first, second));
                     }
@@ -161,7 +171,8 @@ namespace TeamUno.Mario.World
                     GetCollisionBounds(pair.First),
                     GetCollisionBounds(pair.Second),
                     firstPreviousBounds,
-                    out currentInfo))
+                    out currentInfo,
+                    detectSweptCollision))
                 {
                     handler.Handle(pair.First, pair.Second, currentInfo);
                 }
@@ -233,7 +244,8 @@ namespace TeamUno.Mario.World
             Rectangle first,
             Rectangle second,
             Rectangle firstPreviousBounds,
-            out CollisionInfo info)
+            out CollisionInfo info,
+            bool detectSweptCollision = false)
         {
             int left = Math.Max(first.Left, second.Left);
             int right = Math.Min(first.Right, second.Right);
@@ -243,15 +255,32 @@ namespace TeamUno.Mario.World
             int overlapWidth = right - left;
             int overlapHeight = bottom - top;
 
-            // Negative means there is a gap. Zero on one axis means the edges are touching,
-            // which counts (standing on a block must keep registering). Corner-only contact does not.
-            if (overlapWidth < 0 || overlapHeight < 0 || (overlapWidth == 0 && overlapHeight == 0))
+            // Edge contact counts when there is overlap on the other axis; corner-only contact does not.
+            bool overlaps = overlapWidth >= 0
+                && overlapHeight >= 0
+                && (overlapWidth != 0 || overlapHeight != 0);
+            CollisionSide side;
+            bool hasPreviousBounds = firstPreviousBounds.Width > 0
+                && firstPreviousBounds.Height > 0;
+            if (detectSweptCollision
+                && hasPreviousBounds
+                && TryGetSweptCollisionSide(firstPreviousBounds, first, second, out side))
+            {
+                info = new CollisionInfo(
+                    side,
+                    Math.Max(0, overlapWidth),
+                    Math.Max(0, overlapHeight),
+                    firstPreviousBounds,
+                    isSwept: true);
+                return true;
+            }
+
+            if (!overlaps)
             {
                 info = default(CollisionInfo);
                 return false;
             }
 
-            CollisionSide side;
             if (overlapWidth < overlapHeight)
             {
                 // Shallower overlap is the axis object came in on: left/right contact.
@@ -264,6 +293,120 @@ namespace TeamUno.Mario.World
             }
 
             info = new CollisionInfo(side, overlapWidth, overlapHeight, firstPreviousBounds);
+            return true;
+        }
+
+        private static bool TryGetSweptCollisionSide(
+            Rectangle previous,
+            Rectangle current,
+            Rectangle target,
+            out CollisionSide side)
+        {
+            float deltaX = current.X - previous.X;
+            float deltaY = current.Y - previous.Y;
+            float xEntry;
+            float xExit;
+            float yEntry;
+            float yExit;
+            CollisionSide xSide;
+            CollisionSide ySide;
+
+            if (!GetAxisTimes(
+                previous.Left,
+                previous.Right,
+                target.Left,
+                target.Right,
+                deltaX,
+                CollisionSide.Right,
+                CollisionSide.Left,
+                out xEntry,
+                out xExit,
+                out xSide)
+                || !GetAxisTimes(
+                    previous.Top,
+                    previous.Bottom,
+                    target.Top,
+                    target.Bottom,
+                    deltaY,
+                    CollisionSide.Bottom,
+                    CollisionSide.Top,
+                    out yEntry,
+                    out yExit,
+                    out ySide))
+            {
+                side = CollisionSide.None;
+                return false;
+            }
+
+            float entryTime = Math.Max(xEntry, yEntry);
+            float exitTime = Math.Min(xExit, yExit);
+            if (entryTime < 0f || entryTime > 1f || entryTime >= exitTime || exitTime < 0f)
+            {
+                side = CollisionSide.None;
+                return false;
+            }
+
+            side = xEntry > yEntry ? xSide : ySide;
+            float leftAtImpact = previous.Left + deltaX * entryTime;
+            float rightAtImpact = previous.Right + deltaX * entryTime;
+            float topAtImpact = previous.Top + deltaY * entryTime;
+            float bottomAtImpact = previous.Bottom + deltaY * entryTime;
+            float overlapX = Math.Min(rightAtImpact, target.Right)
+                - Math.Max(leftAtImpact, target.Left);
+            float overlapY = Math.Min(bottomAtImpact, target.Bottom)
+                - Math.Max(topAtImpact, target.Top);
+            if (side == CollisionSide.Right || side == CollisionSide.Left)
+            {
+                return overlapY > 0f;
+            }
+
+            if (side == CollisionSide.Top || side == CollisionSide.Bottom)
+            {
+                return overlapX > 0f;
+            }
+
+            return false;
+        }
+
+        private static bool GetAxisTimes(
+            float firstMinimum,
+            float firstMaximum,
+            float secondMinimum,
+            float secondMaximum,
+            float delta,
+            CollisionSide positiveSide,
+            CollisionSide negativeSide,
+            out float entryTime,
+            out float exitTime,
+            out CollisionSide side)
+        {
+            if (delta > 0f)
+            {
+                entryTime = (secondMinimum - firstMaximum) / delta;
+                exitTime = (secondMaximum - firstMinimum) / delta;
+                side = positiveSide;
+                return true;
+            }
+
+            if (delta < 0f)
+            {
+                entryTime = (secondMaximum - firstMinimum) / delta;
+                exitTime = (secondMinimum - firstMaximum) / delta;
+                side = negativeSide;
+                return true;
+            }
+
+            if (firstMaximum < secondMinimum || firstMinimum > secondMaximum)
+            {
+                entryTime = 0f;
+                exitTime = 0f;
+                side = CollisionSide.None;
+                return false;
+            }
+
+            entryTime = float.NegativeInfinity;
+            exitTime = float.PositiveInfinity;
+            side = CollisionSide.None;
             return true;
         }
     }

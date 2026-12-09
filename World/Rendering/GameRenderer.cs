@@ -378,7 +378,7 @@ namespace TeamUno.Mario.World
                     continue;
                 }
 
-                spriteBatch.Draw(_tileSheetTexture, tile.Bounds, tile.SourceRectangle, Color.White);
+                LevelTile.Draw(spriteBatch, _tileSheetTexture, tile.Bounds, tile.TileId, Color.White);
             }
         }
 

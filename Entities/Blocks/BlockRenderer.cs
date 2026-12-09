@@ -414,26 +414,31 @@ namespace TeamUno.Mario.Entities.Blocks
 
             if (_isPlatformLevel)
             {
-                Rectangle source = LevelTile.GetSourceRectangle(_tileId.Value);
-                source.Width = 16 * 3;
-                spriteBatch.Draw(
-                    tileSheetTexture,
-                    new Rectangle(bounds.Left, bounds.Top, bounds.Width, DefaultHeight),
-                    source,
-                    Color.White);
+                for (int segment = 0; segment < 3; segment++)
+                {
+                    int destinationX = bounds.Left + segment * DefaultWidth;
+                    int width = Math.Min(DefaultWidth, bounds.Right - destinationX);
+                    LevelTile.Draw(
+                        spriteBatch,
+                        tileSheetTexture,
+                        new Rectangle(destinationX, bounds.Top, width, DefaultHeight),
+                        _tileId.Value + segment,
+                        Color.White);
+                }
+
                 return true;
             }
 
             int segmentCount = (bounds.Width + DefaultWidth - 1) / DefaultWidth;
             for (int segment = 0; segment < segmentCount; segment++)
             {
-                int destinationX = bounds.Left + segment * DefaultWidth;
-                int width = Math.Min(DefaultWidth, bounds.Right - destinationX);
-                Rectangle source = LevelTile.GetSourceRectangle(_tileId.Value + segment);
-                spriteBatch.Draw(
+                int segmentX = bounds.Left + segment * DefaultWidth;
+                int width = Math.Min(DefaultWidth, bounds.Right - segmentX);
+                LevelTile.Draw(
+                    spriteBatch,
                     tileSheetTexture,
-                    new Rectangle(destinationX, bounds.Top, width, height),
-                    source,
+                    new Rectangle(segmentX, bounds.Top, width, height),
+                    _tileId.Value + segment,
                     Color.White);
             }
 

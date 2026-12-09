@@ -9,7 +9,7 @@ namespace TeamUno.Mario.Entities.Enemies
 {
     internal sealed class BulletBillCannon : Enemy
     {
-        private const float FireIntervalSeconds = 5f;
+        private const float FireIntervalSeconds = 5.5f;
         private const float CameraHalfWidth = 600f;
         private readonly int _bulletBillTileId;
         private float _fireTimer;

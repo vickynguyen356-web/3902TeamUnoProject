@@ -1,5 +1,6 @@
 using System;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 
 namespace TeamUno.Mario.World
 {
@@ -39,6 +40,22 @@ namespace TeamUno.Mario.World
                 1 + tileId / SourceTileColumns * SourceTileStride,
                 SourceTileSize,
                 SourceTileSize);
+        }
+
+        public static void Draw(
+            SpriteBatch spriteBatch,
+            Texture2D tileSheetTexture,
+            Rectangle destination,
+            int tileId,
+            Color color)
+        {
+            Rectangle source = GetSourceRectangle(tileId);
+            if (tileId == 811 && destination.Width == DestinationTileSize)
+            {
+                source.Width -= 2;
+            }
+
+            spriteBatch.Draw(tileSheetTexture, destination, source, color);
         }
     }
 }

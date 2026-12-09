@@ -10,7 +10,7 @@ namespace TeamUno.Mario.Entities.Enemies
     {
         public const int BulletBillWidth = 48;
         public const int BulletBillHeight = 48;
-        private const float HorizontalSpeed = 180f;
+        private const float HorizontalSpeed = 240f;
         private const float HomingDelaySeconds = 0.3f;
         private const float HomingTurnRate = 2.6f;
         private const float HomingMaximumSpeed = 270f;
