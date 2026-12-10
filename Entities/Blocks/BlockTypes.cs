@@ -34,6 +34,7 @@ namespace TeamUno.Mario.Entities.Blocks
     internal static class BlockType
     {
         public static readonly IBlockType Brick = new BrickBlockType();
+        public static readonly IBlockType BowlingReward = new BowlingRewardBlockType();
         public static readonly IBlockType Question = new QuestionBlockType();
         public static readonly IBlockType Used = new UsedBlockType();
         public static readonly IBlockType Ground = new GroundBlockType();
@@ -89,7 +90,7 @@ namespace TeamUno.Mario.Entities.Blocks
         }
     }
 
-    internal sealed class BrickBlockType : BlockTypeBase
+    internal class BrickBlockType : BlockTypeBase
     {
         public override BlockSprite CreateSprite(
             bool isUnderground,

@@ -20,6 +20,7 @@ namespace TeamUno.Mario.Entities.Enemies
     {
         public static IEnemyType Goomba { get; } = new GoombaEnemyType();
         public static IEnemyType Koopa { get; } = new KoopaEnemyType();
+        public static IEnemyType CoinThiefKoopa { get; } = new CoinThiefKoopaEnemyType();
         public static IEnemyType PiranhaPlant { get; } = new PiranhaPlantEnemyType();
         public static IEnemyType HammerBro { get; } = new HammerBroEnemyType();
         public static IEnemyType Bowser { get; } = new BowserEnemyType();

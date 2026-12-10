@@ -16,6 +16,7 @@ namespace TeamUno.Mario.World
             new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
             {
                 { "brick", 289 },
+                { "bowling-reward-brick", BlockSpawnParser.BowlingRewardBrickId },
                 { "brick-alt", 290 },
                 { "cannon", 63 },
                 { "coin", 144 },
@@ -69,6 +70,7 @@ namespace TeamUno.Mario.World
                 { "goomba-alt", 71 },
                 { "hammer-bro", 56 },
                 { "koopa", 38 },
+                { "coin-thief-koopa", EnemySpawnParser.CoinThiefKoopaId },
                 { "koopa-alt", 39 },
                 { "lakitu", 50 },
                 { "piranha-plant", 44 },

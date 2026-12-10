@@ -14,6 +14,8 @@ namespace TeamUno.Mario.World
     /// </summary>
     internal static class BlockSpawnParser
     {
+        internal const int BowlingRewardBrickId = 10007;
+
         internal static void AddMapBlocks(
             int[][] grid,
             List<BlockSpawnDefinition> blocks,
@@ -46,6 +48,13 @@ namespace TeamUno.Mario.World
                             ItemType.FloatingCoin,
                             new Vector2(column * TileSize + (TileSize - 24) / 2f, row * TileSize)));
                         coinTileCells.Add(cellKey);
+                        continue;
+                    }
+
+                    if (tileId == BowlingRewardBrickId)
+                    {
+                        blocks.Add(CreateTileBlock(column, row, BlockType.BowlingReward,
+                            isTopBrick: true, isUnderground: isUnderground));
                         continue;
                     }
 
