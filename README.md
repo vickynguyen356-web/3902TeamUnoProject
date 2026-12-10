@@ -74,7 +74,7 @@ With a gamepad, use the left stick or D-pad to move, A to jump or swim, X to thr
 
 **Levels and test areas.** The main campaign starts in 5-1. You can also visit World 1-1, the earlier overworld and underground areas, Bowser Party, and the underwater area through **Select level**. In the underwater area, tap W, Up, or Space to swim upward. There’s a Blooper, a decoy coin, and hidden coin blocks there. Use **Test spots** or the F-key shortcuts to try blocks, items, combat, pipes, or the floor gap.
 
-**World 5 and Deep Fry.** World 5 adds moving platforms, suction pipes, gravity changes, hidden blocks, and a flagpole that moves away as Mario approaches. In 5‑4, kick a Koopa shell into the brick wall to open a path. The Heat display shows the current Deep Fry stage. As heat rises, the graphics, music, and some sound effects change.
+**World 5 and Deep Fry.** World 5 adds moving platforms, suction pipes, gravity changes, hidden blocks, and a flagpole that moves away as Mario approaches. In 5‑4, kick a Koopa shell into the brick wall to open a path. The Heat display shows the current Deep Fry stage. As heat rises, the graphics, music, and some sound effects change. In 5‑1, 5‑3, and the cave, stomp the coin thief to get its coin back. Then kick its shell toward the Goombas and reward brick for a Star, or jump past it to skip the bonus. The shell stops at the reward brick or after a short slide.
 
 **World 5 pickups.**
 

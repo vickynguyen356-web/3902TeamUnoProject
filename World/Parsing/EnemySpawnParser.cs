@@ -12,6 +12,8 @@ namespace TeamUno.Mario.World
     /// </summary>
     internal static class EnemySpawnParser
     {
+        internal const int CoinThiefKoopaId = 10006;
+
         internal static void AddEnemies(
             int[][] grid,
             int[][] background,
@@ -90,6 +92,8 @@ namespace TeamUno.Mario.World
         {
             switch (tileId)
             {
+                case CoinThiefKoopaId:
+                    return EnemyTypes.CoinThiefKoopa;
                 case 38:
                 case 39:
                     return EnemyTypes.Koopa;

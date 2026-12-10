@@ -16,6 +16,7 @@ namespace TeamUno.Mario.World
             LevelUpdateContext context,
             IReadOnlyList<IBlock> readOnlyBlocks,
             List<IEnemy> enemies,
+            List<IItem> items,
             List<IProjectile> projectiles,
             Action<IEnemy> addEnemy)
         {
@@ -113,6 +114,11 @@ namespace TeamUno.Mario.World
                 if (movingEnemy != null)
                 {
                     movingEnemy.UpdateGravity(gameTime);
+                }
+
+                if (enemy is CoinThiefKoopa thief)
+                {
+                    thief.TryStealCoin(items);
                 }
 
                 if (LevelBounds.IsBelowLevel(enemy.Bounds, definition))

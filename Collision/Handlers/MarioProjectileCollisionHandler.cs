@@ -61,8 +61,12 @@ namespace TeamUno.Mario.Collision.Handlers
             Rectangle shellBounds = shell.Bounds;
             if (IsStompingShell(player, shellBounds, info))
             {
-                HandleShellStomp(player, shell);
-                BouncePlayer(player, shellBounds);
+                if (!shell.IsBowlingShell)
+                {
+                    HandleShellStomp(player, shell);
+                    BouncePlayer(player, shellBounds);
+                }
+
                 return;
             }
 

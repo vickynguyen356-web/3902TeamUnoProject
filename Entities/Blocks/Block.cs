@@ -618,7 +618,7 @@ namespace TeamUno.Mario.Entities.Blocks
 
         public void HitFromBelow(bool canBreak, bool isSmall = false)
         {
-            bool hitBrick = Type == BlockType.Brick;
+            bool hitBrick = Type is BrickBlockType;
             BlockHitResult hit = Type.HitFromBelow(_contents, canBreak, isSmall);
             if (hitBrick && isSmall && !hit.BreakBlock)
             {

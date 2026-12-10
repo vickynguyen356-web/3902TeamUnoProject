@@ -1,5 +1,4 @@
 using Microsoft.Xna.Framework;
-using System.Dynamic;
 using TeamUno.Mario.Entities.Sprites;
 using TeamUno.Mario.Interfaces;
 
@@ -8,6 +7,7 @@ namespace TeamUno.Mario.Entities.Projectiles
     internal class KoopaShell : Projectile
     {
         private const float MoveSpeed = 520f;
+        private const float BowlingSlideDistance = 1344f;
         private const float Gravity = 1500f;
         private const float MaximumFallSpeed = 700f;
         private const float KickGraceDurationSeconds = 0.4f;
@@ -18,9 +18,12 @@ namespace TeamUno.Mario.Entities.Projectiles
         private readonly SpriteAnimation _shellAnimation;
         private float _kickGraceTimeRemaining;
         private float _idleTime;
+        private float _bowlingDistanceRemaining;
         private bool _isKnockOff;
         public const int ShellWidth = 60;
         public const int ShellHeight = 48;
+
+        internal bool IsBowlingShell { get; set; }
 
         public override int Width
         {
@@ -83,7 +86,19 @@ namespace TeamUno.Mario.Entities.Projectiles
             float elapsedSeconds = (float)gameTime.ElapsedGameTime.TotalSeconds;
             elapsedSeconds = System.Math.Min(elapsedSeconds, 1f / 30f);
             Velocity.Y = System.Math.Min(Velocity.Y + Gravity * elapsedSeconds, MaximumFallSpeed);
-            Position = Position + Velocity * elapsedSeconds;
+            Vector2 movement = Velocity * elapsedSeconds;
+            if (IsBowlingShell && IsMoving && !_isKnockOff)
+            {
+                float distance = System.Math.Min(System.Math.Abs(movement.X), _bowlingDistanceRemaining);
+                movement.X = System.Math.Sign(movement.X) * distance;
+                _bowlingDistanceRemaining -= distance;
+                if (_bowlingDistanceRemaining <= 0f)
+                {
+                    Stop();
+                }
+            }
+
+            Position += movement;
 
             if (_isKnockOff)
             {
@@ -139,7 +154,7 @@ namespace TeamUno.Mario.Entities.Projectiles
         {
             get
             {
-                return IsMoving && _kickGraceTimeRemaining == 0f;
+                return !IsBowlingShell && IsMoving && _kickGraceTimeRemaining == 0f;
             }
         }
 
@@ -148,6 +163,7 @@ namespace TeamUno.Mario.Entities.Projectiles
             if (!IsDead && direction != 0f)
             {
                 Velocity.X = System.Math.Sign(direction) * MoveSpeed;
+                _bowlingDistanceRemaining = IsBowlingShell ? BowlingSlideDistance : 0f;
                 _kickGraceTimeRemaining = KickGraceDurationSeconds;
                 _idleTime = 0f;
             }
@@ -174,7 +190,7 @@ namespace TeamUno.Mario.Entities.Projectiles
         {
             get
             {
-                return !IsDead && !_isKnockOff && _idleTime >= ReviveDelaySeconds;
+                return !IsBowlingShell && !IsDead && !_isKnockOff && _idleTime >= ReviveDelaySeconds;
             }
         }
 
@@ -183,7 +199,7 @@ namespace TeamUno.Mario.Entities.Projectiles
         {
             get
             {
-                return !IsDead && !_isKnockOff && _idleTime >= ReviveDelaySeconds - WarningSeconds;
+                return !IsBowlingShell && !IsDead && !_isKnockOff && _idleTime >= ReviveDelaySeconds - WarningSeconds;
             }
         }
 

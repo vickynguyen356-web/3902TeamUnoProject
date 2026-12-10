@@ -119,6 +119,7 @@ namespace TeamUno.Mario.World
                 context,
                 _readOnlyBlocks,
                 _enemies,
+                _items,
                 _projectiles,
                 AddEnemy);
 
@@ -211,6 +212,10 @@ namespace TeamUno.Mario.World
             if (enemy is Lakitu lakitu)
             {
                 lakitu.ThrowRequested += SpawnLakituDrop;
+            }
+            if (enemy is CoinThiefKoopa thief)
+            {
+                thief.CoinDropped += _items.Add;
             }
             _enemies.Add(enemy);
             if (enemy is Bowser bowser && bowser.IsLevelBoss)

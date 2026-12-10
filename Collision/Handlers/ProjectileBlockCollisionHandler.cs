@@ -171,12 +171,21 @@ namespace TeamUno.Mario.Collision.Handlers
                     return;
             }
 
-            if (block.Type == BlockType.Brick || block.Type == BlockType.Question)
+            bool isRewardBrick = block.Type == BlockType.BowlingReward;
+            if (block.Type is BrickBlockType || block.Type == BlockType.Question)
             {
                 block.HitFromBelow(canBreak: true);
             }
 
-            shell.Bounce();
+            if (shell.IsBowlingShell && isRewardBrick && block.IsDeleted)
+            {
+                shell.Stop();
+            }
+            else
+            {
+                shell.Bounce();
+            }
+
             shell.ApplyMotion(position, shell.CurrentVelocity);
         }
     }
