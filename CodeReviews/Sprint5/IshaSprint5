@@ -1,0 +1,32 @@
+Author of code review: Isha
+Date of code review: 12/09/26
+Sprint number: 5
+Name of .fx file reviewed: WorldVisualEffects.fx
+Author of .fx file: Ishika
+Minutes taken for review: 20
+Readability:
+The shader parameters have clear names that distinguish the heat intensity, tint, pixelation, fisheye, blur, darkness, and time. The world and screen pass values are separated, and the sampling logic is grouped in an understandable order. The renderer's SetWorldEffectParameters and SetScreenEffectParameters methods also make it clear which values belong to each pass
+Constructor and UpdateObjects are not relevant to this file, but the renderer does combine multiple responsibilities in DrawWorldWithScreenEffects and DrawScreenOverlays. That method setup for the world, block, enemy, projectile, and overlay passes would be easier to maintain if the world and screen effect setup were documented or separated into named helpers
+
+Code quality:
+The implementation uses intensity scaling to increase saturation and tinting as heat rises, then combines fisheye distortion, blur, pixelation, and underground darkness for the screen pass. Saturating and clamping effect strengths prevents invalid or negative shader values, and the pixel step and viewport calculations keep the effect responsive to resolution. The world renderer also advances the block effect over elapsed time and applies a moving camera offset
+The shader has two modes controlled by ScreenPass, but BlockEffect is sampled by the block batch while other effects are applied during the later screen pass. If heat intensity changes at stage boundaries, the renderer passes the continuous intensity to both, so stage transitions may not be visually obvious enough even though the DeepFryTimer stages are discrete. The 0.000001 safeguards are sensible for division, but the effect should be tested at very small and large viewport sizes. It would also be worth testing the shader after repeated stage resets, when the game is on an underground level, and with no intensity to ensure stale parameters or black render-target output do not remain
+
+Hypothetical change:
+If we were to add a stage that needs a completely separate visual style, WorldVisualEffects.fx could accept named stage parameters instead of deriving nearly every result from one continuous Intensity value. GameRenderer would then choose a stage-specific tint, distortion, pixelation, and darkness combination while retaining Intensity for smooth blending. Tests should cover stage 0 with no effects, stages 1 through 3, continuous interpolation just below a stage threshold, very small viewports, underground levels, and resetting or restarting the session
+
+Author of code review: Isha
+Date of code review: 12/09/26
+Sprint number: 5
+Name of .cs file reviewed: SoundPlayer.cs
+Author of .cs file: Vy
+Minutes taken for review: 15
+Readability:
+The stage selection, explicit override lookup, convention-based fried sound lookup, and fallback to the clean sound are separated into a clear sequence. MaxDetune, VolumeByStage, and Overrides describe the heat behavior without embedding unexplained magic values in the play method. The comments make it easy to see that the stage determines the amount of random pitch variation
+
+Code quality:
+The class uses a cached dictionary to avoid repeatedly loading SoundEffect content and returns cleanly when no content manager or matching effect is available. Stage 0 plays the original sound directly, while stages 1 through 3 load a fried version when present or apply bounded random detune to the clean sound otherwise. Explicit override chances provide controlled exceptions for selected sounds, and Math.Clamp keeps the generated pitch within MonoGame's supported range
+MaxDetune only changes pitch at four discrete stage values, not continuously with DeepFry.Intensity, so heat may appear to jump in pitch instead of changing smoothly between stages. Stage 3 overrides can bypass the stage's randomized pitch when selected, which is appropriate for joke replacements but should be documented as a behavior choice. A stage outside the 0-to-3 range could expose inconsistent override behavior even though i is bounded; invalid stage values should be guarded if DeepFry changes in the future. Finally, the random override and pitch choices make automated output difficult to assert, so tests would need to inject or control randomness or verify only the configured bounds and stage-dependent branches.
+
+Hypothetical change:
+If pitch should rise continuously as heat increases instead of changing only by stage, the code could calculate pitch from DeepFry.Intensity and use the stage only to select fried assets or override probability. MaxDetune could become a normalized interpolation helper with validation for 0-to-1 intensity and a final Clamp
